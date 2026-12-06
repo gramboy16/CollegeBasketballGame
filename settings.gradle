@@ -1,0 +1,4 @@
+rootProject.name = 'program'
+
+include 'api'
+project(':api').projectDir = file('services/api')

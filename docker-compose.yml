@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: program
+      POSTGRES_PASSWORD: program
+      POSTGRES_DB: program
+    ports:
+      - "5432:5432"
+    volumes:
+      - program-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U program -d program"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  program-pg:

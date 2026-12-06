@@ -1,0 +1,9 @@
+{
+  "name": "college-basketball-game",
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "scripts": {
+    "dev": "pnpm --dir apps/web dev",
+    "typecheck": "pnpm --dir apps/web typecheck"
+  }
+}
