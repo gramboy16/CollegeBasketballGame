@@ -8,15 +8,17 @@ Working title in the game: **The Program**. The repository is CollegeBasketballG
 
 You take a head-coaching job at a fictional program. The clock is an event list, and **Continue** jumps to the next one.
 
-1. **Prep.** Set minutes and a game plan for the next game. On Mondays, spend recruiting actions.
+1. **Prep.** Set minutes and the team's game plan. On Mondays, spend recruiting actions.
 2. **Game day.** Tip off. You get a box score and a short list of highlights.
 3. **The rest of that night.** Other games on the same date are resolved, and the standings move.
 4. **Tournaments.** Conference tournament, then a 64-team national bracket.
 5. **Offseason.** Seniors leave, a few underclassmen turn pro, the portal opens, your class signs, returning players develop, and job offers arrive.
 
-The first world is one conference of ten teams. The national map comes later, in the same save format.
+The first schools file is one conference of ten teams. The national map comes later, in the same save format.
 
 ### Lakes Conference seed
+
+These ten schools ship in `schools/lakes.json`. A new career copies the conference of the school you take. Each copied team keeps that school's id, plus the name and opening prestige from the file at that moment. A later edit to the file, including a file a user uploads, applies to the next career. The budget, strength, game plan, and results belong to the save.
 
 | Team | Prestige |
 | --- | --- |
@@ -33,7 +35,7 @@ The first world is one conference of ten teams. The national map comes later, in
 
 Prestige runs from 1 to 7. The player can start at any of the ten. The other nine are coached by the computer. Roster quality follows prestige: initial ratings center on `58 + prestige * 4`, spread 8, clamped to 40–86, so the opening world has no finished pros.
 
-Each roster has 13 players: 3 seniors, 4 juniors, 3 sophomores, 3 freshmen. Names come from a first-and-last corpus written for this game, chosen by a seed. Every team, conference, and player name is original.
+Each roster has 13 players: 3 seniors, 4 juniors, 3 sophomores, 3 freshmen. Names come from a first-and-last corpus written for this game, chosen by a seed. Every team, conference, and player name is original. Hometowns are real US cities. The same seed draws a state by high-school talent weight, then a city in that state.
 
 ## Locked decisions
 
@@ -93,19 +95,19 @@ Every game entity is scoped by `careerId`. Identifiers are UUIDs generated in Ja
 
 **Career.** The save. Owner, current season, optimistic `version`.
 
-**Coach.** Name, permanent background, and reputation. Reputation survives a job change and is what later offers look at. Background is `RECRUITER`, `TACTICIAN`, or `DEVELOPER`.
+**Coach.** Name, permanent focus, and reputation. Reputation survives a job change and is what later offers look at. Focus is `RECRUITER`, `TACTICIAN`, or `DEVELOPER`.
 
 **Job.** Coach, team, start season, end season, and `security`. Security starts at 70. The job with no end season is the current one. Expectations and firing apply to the job, not to the coach's whole life.
 
-**Conference.** Name, belonging to one career. The Lakes Conference is the first seed.
+**Conference.** Name, belonging to one career. The Lakes Conference is copied from the schools file.
 
-**Team.** Name, conference, prestige from 1 to 7, NIL budget, a strength rating used by the fast engine, and whether the user controls it. Wins and losses are derived from games. Computer teams do not store a 13-player roster. Their strength rating is enough until the user plays them.
+**Team.** Program id, name, conference, prestige from 1 to 7, NIL budget, a strength rating used by the fast engine, whether the user controls it, and the game plan. The program id is the stable key from the schools file. The name and opening prestige are copied onto the team when the career starts, so a later change to the file leaves this save alone. The plan is pace, shot profile, and defense. It belongs to the team and stays there until someone changes it. Wins and losses are derived from games. Computer teams do not store a 13-player roster. Their strength rating is enough until the user plays them, and their plan starts balanced.
 
 **Season.** Year, phase, and the user's team for that year. Phase is `PRESEASON`, `REGULAR`, `CONFERENCE_TOURNAMENT`, `NATIONAL_TOURNAMENT`, or `OFFSEASON`. The team is stored on the season because a coach can change jobs between years.
 
-**Player.** Name, position, class year, ratings, current team, morale, assigned minutes, and origin. Position is `PG`, `SG`, `SF`, `PF`, or `C`. Class year is `FRESHMAN`, `SOPHOMORE`, `JUNIOR`, or `SENIOR`. Origin is `INITIAL`, `RECRUIT`, or `PORTAL`. Current team is empty after a player leaves, and a departure reason records graduated, turned pro, or entered the portal. Past box scores stay attached to the player.
+**Player.** Name, position, class year, hometown, state, height, weight, wingspan, recruiting rank, ratings, current team, morale, assigned minutes, and origin. Position is `PG`, `SG`, `SF`, `PF`, or `C`. Class year is `FRESHMAN`, `SOPHOMORE`, `JUNIOR`, or `SENIOR`. Hometown is a real US city. State is the two-letter code. The state is drawn by high-school talent weight, then a city in that state, so listing more cities does not make a state produce more players. Height, weight, and wingspan are inches and pounds. The position sets that range: guards are shorter than centers. Wingspan is the height plus a small offset. Recruiting rank is empty when the player is outside the ranked range. A lower number is a higher rank. Prestige makes a rank more likely, and so does a hometown in a heavy talent state. A player from a state below the baseline is usually unranked, and a top rank from one of those states is rare. Origin is `INITIAL`, `RECRUIT`, or `PORTAL`. Current team is empty after a player leaves, and a departure reason records graduated, turned pro, or entered the portal. Past box scores stay attached to the player.
 
-**Game.** Season, day index, home team, away team, scores, whether it counts in the standings, whether the user coached it, which engine ran it, the seed, highlights, and the game plan once prep is saved. Engine is `POSSESSION` or `RATING`. Scores are empty until the game is played.
+**Game.** Season, day index, home team, away team, scores, whether it counts in the standings, whether the user coached it, which engine ran it, the seed, and highlights. Engine is `POSSESSION` or `RATING`. Scores are empty until the game is played. The game plan is read from each team.
 
 **PlayerGameStats.** One box line per player per user-coached game: minutes, points, rebounds, assists, steals, blocks, turnovers, and made and attempted field goals, threes, and free throws. Career leaders are a sum of these rows. Opponent names in a recap are generated from team id plus game id and stored as JSON on the game. They are not stat rows, so leaders only include players who have been on the user's roster.
 
@@ -141,7 +143,7 @@ The schedule generator builds the event list when the season starts. Continue re
 
 | Event | Player | Server |
 | --- | --- | --- |
-| Prep | Set rotation and game plan. Spend recruiting points if the event is a Monday. | Writes the plan onto the next game. Refuses to advance a game if prep for it is unfinished. |
+| Prep | Set rotation and the team's game plan. Spend recruiting points if the event is a Monday. | Saves the plan on the team. The next game reads it from there. |
 | Game | Tip off. | Possession sim. Stores the box score, the seed, and highlights. Updates the record. |
 | Slate | Continue | Rating sim for every other game that night. Updates standings. |
 | Conference tournament | Same as a game, if the team is alive | Single elimination. Top two of ten get a bye. |
@@ -156,7 +158,7 @@ Minutes must sum to 200 (five players times 40 minutes). The editor enforces the
 
 Stamina maps to a comfort threshold: `20 + stamina / 5` minutes. At stamina 50 that is 30 minutes. At 80 it is 36. Assigned minutes above the threshold scale effectiveness down, linearly, to 0.85 at eight minutes over.
 
-The game plan applies to the next game only. Starting shot weights, before the roster pulls on them:
+The game plan belongs to the team. It stays in place until it is changed. Starting shot weights, before the roster pulls on them:
 
 | Plan | Rim | Mid | Three |
 | --- | --- | --- | --- |
@@ -174,7 +176,7 @@ Defense `PRESSURE` raises turnovers and free throws. `DROP` lowers both.
 
 Chosen at career start, permanent:
 
-| Background | Effect |
+| Focus | Effect |
 | --- | --- |
 | Recruiter | 6 recruiting actions on a Monday instead of 5 |
 | Tactician | Plan weights count 85% instead of 70% |
@@ -239,7 +241,7 @@ A 14th scholarship is refused by the server.
 - Seniors leave.
 - An underclassman with a high overall can turn pro. The probability table is in `Balance`. Freshmen almost never leave in year one.
 - Portal: a generated list of about 15 players. The same action economy applies for one portal week.
-- Development: each returning player gains a few points in skills they used, scaled by potential, minutes, and the developer background.
+- Development: each returning player gains a few points in skills they used, scaled by potential, minutes, and the developer focus.
 - A new schedule and a new event list are written for the next season.
 
 Redshirts, a full staff, and boosters are later features. The first offseason is the list above.
@@ -292,7 +294,7 @@ Vite proxies `/api` to 8080. The client always calls `/api/...`.
 
 ```
 apps/web       Vite, React, React Router, TanStack Query, Tailwind, shadcn/ui
-services/api   Spring Boot. Packages sim, career, and web.
+services/api   Spring Boot. One package per domain, plus sim and web.
 infra          CDK stack
 ```
 
@@ -302,25 +304,37 @@ The web app generates types from the OpenAPI document. It does not contain the s
 
 Inside `services/api`:
 
-- `com.program.sim` — engines, schedule, `Balance`, name corpus. No Spring.
-- `com.program.career` — use cases and transactions. Continue lives here.
-- `com.program.web` — controllers and the security filter.
+- `com.program.sim` — the engines, `Balance`, ratings, and the game plan. No Spring.
+- `com.program.user` — the account.
+- `com.program.career` — the save, who owns it, opening a career, and the career summary. The summary is the payload behind the Office screen: record, job security, next event, and last result.
+- `com.program.coach` — the coach and the permanent focus. A handler is the only class that reads or writes an entity's table. `CareerCreator` and `SeasonInstantiator` call handlers.
+- `com.program.job` — employment at one team.
+- `com.program.conference` — a conference inside one career.
+- `com.program.schools` — the schools file. `SchoolReader` reads the shipped file and a user's file into the same list of schools. A career copies one conference from that list when it starts.
+- `com.program.team` — the program inside a career, its roster, assigned minutes, and game plan.
+- `com.program.season` — one year of a career.
+- `com.program.player` — a player, class year, the name list, the places file, the opening roster, and the mapping into a sim lineup.
+- `com.program.game` — games and the possession result.
+- `com.program.event` — the calendar. `CalendarAdvancer` lives here.
+- `com.program.command` — idempotency. Not a game concept.
+- `com.program.web` — security, the exception handler, and health. A controller lives in the package of the entity it changes.
 
 ### Client screens, in the order they appear
 
 The career layout keeps the coach, the record, and the next event on screen. Tabs swap the body.
 
-1. Sign in.
-2. New career: name, background, team.
-3. Office: next event, record, job security, last result. `GET /api/careers/:id`
-4. Roster and rotation. `GET /api/careers/:id/roster`
-5. Game plan, from the office when the next event is prep.
-6. Box score and highlights, from the office after a game.
-7. Standings. `GET /api/careers/:id/standings`
-8. Leaders. `GET /api/careers/:id/leaders?stat=pts`
-9. Recruiting board. `GET /api/careers/:id/recruiting`
-10. Bracket (slice 5).
-11. Career history (slice 6).
+1. Sign in. That creates the account.
+2. Career home: the current career, or a button to create one.
+3. New career: name, focus, team.
+4. Office: next event, record, job security, last result. `GET /api/careers/:id`
+5. Roster and rotation. `GET /api/careers/:id/roster`
+6. Game plan, from the office when the next event is prep.
+7. Box score and highlights, from the office after a game.
+8. Standings. `GET /api/careers/:id/standings`
+9. Leaders. `GET /api/careers/:id/leaders?stat=pts`
+10. Recruiting board. `GET /api/careers/:id/recruiting`
+11. Bracket (slice 5).
+12. Career history (slice 6).
 
 Empty, loading, and error states are part of each screen. The office explains the next event in a sentence, including when Continue is blocked because prep is unfinished. Leaders and standings explain an empty season before any game counts. TanStack Query keeps a tab the coach already opened, and a successful Continue marks those queries stale.
 
@@ -332,12 +346,12 @@ PostgreSQL is the source of truth. Tables follow the domain.
 | --- | --- |
 | `users` | Cognito sub, display name |
 | `careers` | Owner, current season, optimistic `version` |
-| `coaches` | Name, background, reputation |
+| `coaches` | Name, focus, reputation |
 | `jobs` | Coach, team, start season, end season, security |
 | `conferences` | Name, per career |
-| `teams` | Name, prestige, NIL budget, strength rating, user-controlled flag |
+| `teams` | Program id, name, prestige, NIL budget, strength rating, user-controlled flag |
 | `seasons` | Year, phase, the user's team that year |
-| `players` | Identity, ratings columns, class year, current team, minutes, morale, origin |
+| `players` | Identity, hometown and state, size, recruiting rank, ratings columns, class year, current team, minutes, morale, origin |
 | `games` | Schedule and final score, seed, engine, plan, highlights, whether it counts |
 | `player_game_stats` | One box line per player per user-coached game |
 | `events` | Ordered calendar |
@@ -486,7 +500,7 @@ These fit the same architecture when the season loop is already fun:
 
 - Redshirts.
 - Individual defensive matchups.
-- A coaching staff beyond the single background choice.
+- A coaching staff beyond the single focus choice.
 - Full possession logs in S3, keyed from the game row. The seed already makes a rebuild possible.
 - A paced live watch of a game. That is the first feature that wants a DynamoDB connection table.
 - A shared recruiting world, where DynamoDB holds the commit lock and Postgres keeps the signing.
