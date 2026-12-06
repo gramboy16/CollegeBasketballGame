@@ -1,0 +1,20 @@
+{
+  "name": "Lakes",
+  "conferences": [
+    {
+      "name": "Lakes Conference",
+      "schools": [
+        { "id": "lakehaven-state", "name": "Lakehaven State", "prestige": 5 },
+        { "id": "red-clay", "name": "Red Clay", "prestige": 3 },
+        { "id": "iron-range-tech", "name": "Iron Range Tech", "prestige": 2 },
+        { "id": "st-brigid", "name": "St. Brigid", "prestige": 6 },
+        { "id": "miller-county", "name": "Miller County", "prestige": 3 },
+        { "id": "north-glass", "name": "North Glass", "prestige": 4 },
+        { "id": "port-ada", "name": "Port Ada", "prestige": 2 },
+        { "id": "calumet-college", "name": "Calumet College", "prestige": 4 },
+        { "id": "whiteoak", "name": "Whiteoak", "prestige": 3 },
+        { "id": "hearth-university", "name": "Hearth University", "prestige": 5 }
+      ]
+    }
+  ]
+}

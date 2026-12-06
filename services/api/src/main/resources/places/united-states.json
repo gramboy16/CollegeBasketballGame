@@ -1,0 +1,580 @@
+{
+  "states": [
+    {
+      "code": "AL",
+      "weight": 4,
+      "cities": [
+        { "name": "Birmingham", "weight": 12 },
+        { "name": "Huntsville", "weight": 7 },
+        { "name": "Montgomery", "weight": 6 },
+        { "name": "Mobile", "weight": 6 },
+        { "name": "Tuscaloosa", "weight": 3 }
+      ]
+    },
+    {
+      "code": "AK",
+      "weight": 1,
+      "cities": [
+        { "name": "Anchorage", "weight": 10 },
+        { "name": "Fairbanks", "weight": 3 },
+        { "name": "Juneau", "weight": 2 }
+      ]
+    },
+    {
+      "code": "AZ",
+      "weight": 9,
+      "cities": [
+        { "name": "Phoenix", "weight": 24 },
+        { "name": "Tucson", "weight": 8 },
+        { "name": "Mesa", "weight": 6 },
+        { "name": "Chandler", "weight": 4 },
+        { "name": "Scottsdale", "weight": 3 },
+        { "name": "Flagstaff", "weight": 2 }
+      ]
+    },
+    {
+      "code": "AR",
+      "weight": 4,
+      "cities": [
+        { "name": "Little Rock", "weight": 10 },
+        { "name": "Fayetteville", "weight": 5 },
+        { "name": "Fort Smith", "weight": 3 },
+        { "name": "Jonesboro", "weight": 2 }
+      ]
+    },
+    {
+      "code": "CA",
+      "weight": 28,
+      "cities": [
+        { "name": "Los Angeles", "weight": 40 },
+        { "name": "Oakland", "weight": 14 },
+        { "name": "San Diego", "weight": 12 },
+        { "name": "San Francisco", "weight": 8 },
+        { "name": "Long Beach", "weight": 8 },
+        { "name": "Sacramento", "weight": 7 },
+        { "name": "Anaheim", "weight": 6 },
+        { "name": "Fresno", "weight": 4 },
+        { "name": "Bakersfield", "weight": 3 },
+        { "name": "Stockton", "weight": 2 }
+      ]
+    },
+    {
+      "code": "CO",
+      "weight": 4,
+      "cities": [
+        { "name": "Denver", "weight": 16 },
+        { "name": "Colorado Springs", "weight": 6 },
+        { "name": "Aurora", "weight": 5 },
+        { "name": "Boulder", "weight": 3 },
+        { "name": "Fort Collins", "weight": 3 }
+      ]
+    },
+    {
+      "code": "CT",
+      "weight": 4,
+      "cities": [
+        { "name": "Hartford", "weight": 6 },
+        { "name": "New Haven", "weight": 6 },
+        { "name": "Bridgeport", "weight": 5 },
+        { "name": "Stamford", "weight": 4 },
+        { "name": "Waterbury", "weight": 3 }
+      ]
+    },
+    {
+      "code": "DE",
+      "weight": 4,
+      "cities": [
+        { "name": "Wilmington", "weight": 8 },
+        { "name": "Dover", "weight": 3 },
+        { "name": "Newark", "weight": 3 }
+      ]
+    },
+    {
+      "code": "DC",
+      "weight": 3,
+      "cities": [
+        { "name": "Washington", "weight": 10 }
+      ]
+    },
+    {
+      "code": "FL",
+      "weight": 16,
+      "cities": [
+        { "name": "Miami", "weight": 22 },
+        { "name": "Orlando", "weight": 10 },
+        { "name": "Tampa", "weight": 10 },
+        { "name": "Jacksonville", "weight": 8 },
+        { "name": "Fort Lauderdale", "weight": 8 },
+        { "name": "Tallahassee", "weight": 4 },
+        { "name": "St. Petersburg", "weight": 4 },
+        { "name": "Gainesville", "weight": 3 }
+      ]
+    },
+    {
+      "code": "GA",
+      "weight": 16,
+      "cities": [
+        { "name": "Atlanta", "weight": 28 },
+        { "name": "Marietta", "weight": 6 },
+        { "name": "Savannah", "weight": 5 },
+        { "name": "Augusta", "weight": 4 },
+        { "name": "Columbus", "weight": 4 },
+        { "name": "Macon", "weight": 3 },
+        { "name": "Athens", "weight": 3 }
+      ]
+    },
+    {
+      "code": "HI",
+      "weight": 4,
+      "cities": [
+        { "name": "Honolulu", "weight": 12 },
+        { "name": "Hilo", "weight": 3 },
+        { "name": "Kailua", "weight": 2 }
+      ]
+    },
+    {
+      "code": "ID",
+      "weight": 4,
+      "cities": [
+        { "name": "Boise", "weight": 10 },
+        { "name": "Nampa", "weight": 3 },
+        { "name": "Idaho Falls", "weight": 2 },
+        { "name": "Pocatello", "weight": 2 }
+      ]
+    },
+    {
+      "code": "IL",
+      "weight": 16,
+      "cities": [
+        { "name": "Chicago", "weight": 36 },
+        { "name": "Aurora", "weight": 5 },
+        { "name": "Naperville", "weight": 4 },
+        { "name": "Rockford", "weight": 4 },
+        { "name": "Springfield", "weight": 3 },
+        { "name": "Peoria", "weight": 3 },
+        { "name": "Champaign", "weight": 3 }
+      ]
+    },
+    {
+      "code": "IN",
+      "weight": 16,
+      "cities": [
+        { "name": "Indianapolis", "weight": 24 },
+        { "name": "Fort Wayne", "weight": 6 },
+        { "name": "Gary", "weight": 5 },
+        { "name": "South Bend", "weight": 4 },
+        { "name": "Evansville", "weight": 3 },
+        { "name": "Bloomington", "weight": 2 },
+        { "name": "Muncie", "weight": 2 },
+        { "name": "Marion", "weight": 1 }
+      ]
+    },
+    {
+      "code": "IA",
+      "weight": 4,
+      "cities": [
+        { "name": "Des Moines", "weight": 8 },
+        { "name": "Cedar Rapids", "weight": 4 },
+        { "name": "Davenport", "weight": 3 },
+        { "name": "Iowa City", "weight": 3 },
+        { "name": "Sioux City", "weight": 2 }
+      ]
+    },
+    {
+      "code": "KS",
+      "weight": 4,
+      "cities": [
+        { "name": "Wichita", "weight": 8 },
+        { "name": "Kansas City", "weight": 6 },
+        { "name": "Overland Park", "weight": 4 },
+        { "name": "Topeka", "weight": 3 },
+        { "name": "Lawrence", "weight": 3 }
+      ]
+    },
+    {
+      "code": "KY",
+      "weight": 9,
+      "cities": [
+        { "name": "Louisville", "weight": 16 },
+        { "name": "Lexington", "weight": 8 },
+        { "name": "Bowling Green", "weight": 3 },
+        { "name": "Owensboro", "weight": 3 },
+        { "name": "Covington", "weight": 3 }
+      ]
+    },
+    {
+      "code": "LA",
+      "weight": 9,
+      "cities": [
+        { "name": "New Orleans", "weight": 16 },
+        { "name": "Baton Rouge", "weight": 8 },
+        { "name": "Shreveport", "weight": 5 },
+        { "name": "Lafayette", "weight": 4 },
+        { "name": "Monroe", "weight": 2 }
+      ]
+    },
+    {
+      "code": "ME",
+      "weight": 1,
+      "cities": [
+        { "name": "Portland", "weight": 6 },
+        { "name": "Lewiston", "weight": 2 },
+        { "name": "Bangor", "weight": 2 }
+      ]
+    },
+    {
+      "code": "MD",
+      "weight": 7,
+      "cities": [
+        { "name": "Baltimore", "weight": 16 },
+        { "name": "Silver Spring", "weight": 5 },
+        { "name": "Frederick", "weight": 3 },
+        { "name": "Columbia", "weight": 3 },
+        { "name": "Bowie", "weight": 2 },
+        { "name": "Germantown", "weight": 2 }
+      ]
+    },
+    {
+      "code": "MA",
+      "weight": 4,
+      "cities": [
+        { "name": "Boston", "weight": 16 },
+        { "name": "Worcester", "weight": 5 },
+        { "name": "Springfield", "weight": 4 },
+        { "name": "Cambridge", "weight": 4 },
+        { "name": "Brockton", "weight": 3 },
+        { "name": "Lowell", "weight": 3 }
+      ]
+    },
+    {
+      "code": "MI",
+      "weight": 9,
+      "cities": [
+        { "name": "Detroit", "weight": 20 },
+        { "name": "Grand Rapids", "weight": 6 },
+        { "name": "Flint", "weight": 4 },
+        { "name": "Ann Arbor", "weight": 4 },
+        { "name": "Lansing", "weight": 3 },
+        { "name": "Kalamazoo", "weight": 3 }
+      ]
+    },
+    {
+      "code": "MN",
+      "weight": 4,
+      "cities": [
+        { "name": "Minneapolis", "weight": 14 },
+        { "name": "St. Paul", "weight": 8 },
+        { "name": "Bloomington", "weight": 3 },
+        { "name": "Rochester", "weight": 3 },
+        { "name": "Duluth", "weight": 3 }
+      ]
+    },
+    {
+      "code": "MS",
+      "weight": 4,
+      "cities": [
+        { "name": "Jackson", "weight": 8 },
+        { "name": "Gulfport", "weight": 3 },
+        { "name": "Southaven", "weight": 3 },
+        { "name": "Hattiesburg", "weight": 2 },
+        { "name": "Tupelo", "weight": 2 }
+      ]
+    },
+    {
+      "code": "MO",
+      "weight": 9,
+      "cities": [
+        { "name": "Kansas City", "weight": 14 },
+        { "name": "St. Louis", "weight": 14 },
+        { "name": "Springfield", "weight": 4 },
+        { "name": "Columbia", "weight": 3 },
+        { "name": "Independence", "weight": 3 }
+      ]
+    },
+    {
+      "code": "MT",
+      "weight": 1,
+      "cities": [
+        { "name": "Billings", "weight": 5 },
+        { "name": "Missoula", "weight": 3 },
+        { "name": "Great Falls", "weight": 2 },
+        { "name": "Bozeman", "weight": 2 }
+      ]
+    },
+    {
+      "code": "NE",
+      "weight": 4,
+      "cities": [
+        { "name": "Omaha", "weight": 12 },
+        { "name": "Lincoln", "weight": 6 },
+        { "name": "Bellevue", "weight": 2 },
+        { "name": "Grand Island", "weight": 2 }
+      ]
+    },
+    {
+      "code": "NV",
+      "weight": 9,
+      "cities": [
+        { "name": "Las Vegas", "weight": 22 },
+        { "name": "Henderson", "weight": 6 },
+        { "name": "Reno", "weight": 6 },
+        { "name": "North Las Vegas", "weight": 5 },
+        { "name": "Sparks", "weight": 2 }
+      ]
+    },
+    {
+      "code": "NH",
+      "weight": 4,
+      "cities": [
+        { "name": "Manchester", "weight": 6 },
+        { "name": "Nashua", "weight": 4 },
+        { "name": "Concord", "weight": 2 }
+      ]
+    },
+    {
+      "code": "NJ",
+      "weight": 16,
+      "cities": [
+        { "name": "Newark", "weight": 14 },
+        { "name": "Jersey City", "weight": 10 },
+        { "name": "Paterson", "weight": 6 },
+        { "name": "Elizabeth", "weight": 5 },
+        { "name": "Camden", "weight": 5 },
+        { "name": "Trenton", "weight": 4 },
+        { "name": "Edison", "weight": 4 },
+        { "name": "Toms River", "weight": 2 }
+      ]
+    },
+    {
+      "code": "NM",
+      "weight": 4,
+      "cities": [
+        { "name": "Albuquerque", "weight": 12 },
+        { "name": "Las Cruces", "weight": 4 },
+        { "name": "Santa Fe", "weight": 3 },
+        { "name": "Rio Rancho", "weight": 3 }
+      ]
+    },
+    {
+      "code": "NY",
+      "weight": 16,
+      "cities": [
+        { "name": "New York", "weight": 40 },
+        { "name": "Buffalo", "weight": 8 },
+        { "name": "Rochester", "weight": 6 },
+        { "name": "Yonkers", "weight": 5 },
+        { "name": "Syracuse", "weight": 5 },
+        { "name": "Albany", "weight": 4 },
+        { "name": "White Plains", "weight": 2 },
+        { "name": "Binghamton", "weight": 2 }
+      ]
+    },
+    {
+      "code": "NC",
+      "weight": 16,
+      "cities": [
+        { "name": "Charlotte", "weight": 16 },
+        { "name": "Raleigh", "weight": 12 },
+        { "name": "Durham", "weight": 7 },
+        { "name": "Greensboro", "weight": 6 },
+        { "name": "Winston-Salem", "weight": 5 },
+        { "name": "Fayetteville", "weight": 4 },
+        { "name": "Cary", "weight": 3 },
+        { "name": "Wilmington", "weight": 3 }
+      ]
+    },
+    {
+      "code": "ND",
+      "weight": 1,
+      "cities": [
+        { "name": "Fargo", "weight": 6 },
+        { "name": "Bismarck", "weight": 3 },
+        { "name": "Grand Forks", "weight": 2 }
+      ]
+    },
+    {
+      "code": "OH",
+      "weight": 16,
+      "cities": [
+        { "name": "Cleveland", "weight": 14 },
+        { "name": "Columbus", "weight": 12 },
+        { "name": "Cincinnati", "weight": 12 },
+        { "name": "Toledo", "weight": 5 },
+        { "name": "Akron", "weight": 5 },
+        { "name": "Dayton", "weight": 5 },
+        { "name": "Canton", "weight": 2 }
+      ]
+    },
+    {
+      "code": "OK",
+      "weight": 4,
+      "cities": [
+        { "name": "Oklahoma City", "weight": 14 },
+        { "name": "Tulsa", "weight": 10 },
+        { "name": "Norman", "weight": 4 },
+        { "name": "Broken Arrow", "weight": 3 },
+        { "name": "Lawton", "weight": 2 }
+      ]
+    },
+    {
+      "code": "OR",
+      "weight": 4,
+      "cities": [
+        { "name": "Portland", "weight": 16 },
+        { "name": "Eugene", "weight": 5 },
+        { "name": "Salem", "weight": 4 },
+        { "name": "Gresham", "weight": 3 },
+        { "name": "Bend", "weight": 2 }
+      ]
+    },
+    {
+      "code": "PA",
+      "weight": 9,
+      "cities": [
+        { "name": "Philadelphia", "weight": 22 },
+        { "name": "Pittsburgh", "weight": 12 },
+        { "name": "Allentown", "weight": 4 },
+        { "name": "Erie", "weight": 3 },
+        { "name": "Reading", "weight": 3 },
+        { "name": "Scranton", "weight": 3 },
+        { "name": "Harrisburg", "weight": 3 }
+      ]
+    },
+    {
+      "code": "RI",
+      "weight": 4,
+      "cities": [
+        { "name": "Providence", "weight": 8 },
+        { "name": "Cranston", "weight": 3 },
+        { "name": "Warwick", "weight": 3 },
+        { "name": "Pawtucket", "weight": 2 }
+      ]
+    },
+    {
+      "code": "SC",
+      "weight": 4,
+      "cities": [
+        { "name": "Charleston", "weight": 7 },
+        { "name": "Columbia", "weight": 6 },
+        { "name": "Greenville", "weight": 6 },
+        { "name": "North Charleston", "weight": 3 },
+        { "name": "Spartanburg", "weight": 2 }
+      ]
+    },
+    {
+      "code": "SD",
+      "weight": 1,
+      "cities": [
+        { "name": "Sioux Falls", "weight": 6 },
+        { "name": "Rapid City", "weight": 3 },
+        { "name": "Aberdeen", "weight": 1 }
+      ]
+    },
+    {
+      "code": "TN",
+      "weight": 9,
+      "cities": [
+        { "name": "Memphis", "weight": 14 },
+        { "name": "Nashville", "weight": 14 },
+        { "name": "Knoxville", "weight": 6 },
+        { "name": "Chattanooga", "weight": 5 },
+        { "name": "Clarksville", "weight": 3 },
+        { "name": "Murfreesboro", "weight": 3 }
+      ]
+    },
+    {
+      "code": "TX",
+      "weight": 28,
+      "cities": [
+        { "name": "Houston", "weight": 28 },
+        { "name": "Dallas", "weight": 22 },
+        { "name": "San Antonio", "weight": 16 },
+        { "name": "Austin", "weight": 12 },
+        { "name": "Fort Worth", "weight": 10 },
+        { "name": "El Paso", "weight": 6 },
+        { "name": "Arlington", "weight": 6 },
+        { "name": "Plano", "weight": 5 },
+        { "name": "Corpus Christi", "weight": 3 },
+        { "name": "Lubbock", "weight": 3 },
+        { "name": "Laredo", "weight": 3 }
+      ]
+    },
+    {
+      "code": "UT",
+      "weight": 4,
+      "cities": [
+        { "name": "Salt Lake City", "weight": 14 },
+        { "name": "Provo", "weight": 4 },
+        { "name": "West Valley City", "weight": 4 },
+        { "name": "West Jordan", "weight": 3 },
+        { "name": "Ogden", "weight": 3 },
+        { "name": "St. George", "weight": 2 }
+      ]
+    },
+    {
+      "code": "VT",
+      "weight": 1,
+      "cities": [
+        { "name": "Burlington", "weight": 5 },
+        { "name": "South Burlington", "weight": 2 },
+        { "name": "Rutland", "weight": 1 }
+      ]
+    },
+    {
+      "code": "VA",
+      "weight": 6,
+      "cities": [
+        { "name": "Virginia Beach", "weight": 8 },
+        { "name": "Richmond", "weight": 8 },
+        { "name": "Norfolk", "weight": 7 },
+        { "name": "Arlington", "weight": 6 },
+        { "name": "Alexandria", "weight": 5 },
+        { "name": "Chesapeake", "weight": 4 },
+        { "name": "Newport News", "weight": 3 },
+        { "name": "Hampton", "weight": 3 }
+      ]
+    },
+    {
+      "code": "WA",
+      "weight": 4,
+      "cities": [
+        { "name": "Seattle", "weight": 18 },
+        { "name": "Tacoma", "weight": 6 },
+        { "name": "Spokane", "weight": 5 },
+        { "name": "Vancouver", "weight": 4 },
+        { "name": "Bellevue", "weight": 4 },
+        { "name": "Everett", "weight": 3 }
+      ]
+    },
+    {
+      "code": "WV",
+      "weight": 4,
+      "cities": [
+        { "name": "Charleston", "weight": 5 },
+        { "name": "Huntington", "weight": 4 },
+        { "name": "Morgantown", "weight": 3 },
+        { "name": "Parkersburg", "weight": 2 }
+      ]
+    },
+    {
+      "code": "WI",
+      "weight": 4,
+      "cities": [
+        { "name": "Milwaukee", "weight": 14 },
+        { "name": "Madison", "weight": 6 },
+        { "name": "Green Bay", "weight": 4 },
+        { "name": "Kenosha", "weight": 3 },
+        { "name": "Racine", "weight": 2 }
+      ]
+    },
+    {
+      "code": "WY",
+      "weight": 1,
+      "cities": [
+        { "name": "Cheyenne", "weight": 4 },
+        { "name": "Casper", "weight": 3 },
+        { "name": "Laramie", "weight": 2 }
+      ]
+    }
+  ]
+}
