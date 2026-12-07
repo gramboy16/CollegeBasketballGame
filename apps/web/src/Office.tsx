@@ -1,212 +1,186 @@
-import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useOutletContext } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
 import { ApiError, api } from "./api";
-import type { BoxPlayer, Defense, GamePlan, Office as OfficeView, Pace, ShotProfile } from "./types";
-
-const PACES: { id: Pace; label: string }[] = [
-  { id: "SLOW", label: "Slow" },
-  { id: "NEUTRAL", label: "Neutral" },
-  { id: "FAST", label: "Fast" },
-];
-
-const SHOTS: { id: ShotProfile; label: string }[] = [
-  { id: "RIM", label: "Rim" },
-  { id: "BALANCED", label: "Balanced" },
-  { id: "THREE", label: "Threes" },
-];
-
-const DEFENSES: { id: Defense; label: string }[] = [
-  { id: "DROP", label: "Drop" },
-  { id: "PRESSURE", label: "Pressure" },
-];
+import type { Office as OfficeView, Standing } from "./types";
+import { FOCUSES } from "./types";
 
 export function Office() {
   const seeded = useOutletContext<OfficeView>();
   const queryClient = useQueryClient();
   const career = useQuery({ queryKey: ["current"], queryFn: api.current });
   const office = career.data?.career ?? seeded;
-  const [pace, setPace] = useState<Pace>(office.gamePlan?.pace ?? "NEUTRAL");
-  const [shotProfile, setShotProfile] = useState<ShotProfile>(office.gamePlan?.shotProfile ?? "BALANCED");
-  const [defense, setDefense] = useState<Defense>(office.gamePlan?.defense ?? "DROP");
-
-  useEffect(() => {
-    if (!office.gamePlan) {
-      return;
-    }
-    setPace(office.gamePlan.pace);
-    setShotProfile(office.gamePlan.shotProfile);
-    setDefense(office.gamePlan.defense);
-  }, [office.gamePlan]);
-
-  const plan: GamePlan = { pace, shotProfile, defense };
-
-  const savePlan = useMutation({
-    mutationFn: () => api.savePlan(office.id, office.version, plan),
-    onSuccess: (next) => {
-      queryClient.setQueryData(["current"], { career: next });
-    },
+  const standings = useQuery({
+    queryKey: ["standings", office.id],
+    queryFn: () => api.standings(office.id),
   });
 
   const tip = useMutation({
-    mutationFn: async () => {
-      const saved = await api.savePlan(office.id, office.version, plan);
-      return api.continue(saved.id, saved.version);
-    },
+    mutationFn: () => api.continue(office.id, office.version),
     onSuccess: (next) => {
       queryClient.setQueryData(["current"], { career: next });
+      queryClient.invalidateQueries({ queryKey: ["standings", next.id] });
+      queryClient.invalidateQueries({ queryKey: ["leaders", next.id] });
+      queryClient.invalidateQueries({ queryKey: ["games", next.id] });
       queryClient.invalidateQueries({ queryKey: ["roster", next.id] });
     },
   });
 
-  const blocked = office.nextEvent?.continueBlocked ?? false;
+  const focus = FOCUSES.find((option) => option.id === office.focus);
+  const place = standings.data ? conferencePlace(standings.data, office.teamName) : null;
   const result = office.lastResult;
+  const blocked = office.nextEvent?.continueBlocked ?? false;
 
   return (
     <div>
-      <section>
-        <h2 className="font-display text-2xl italic">Game plan</h2>
-        <p className="mt-1 font-sans text-sm text-ink/70">
-          This plan belongs to {office.teamName}. It stays in place for every game until you change it.
-        </p>
-        <div className="mt-4 grid gap-4 md:grid-cols-3">
-          <Choice label="Pace" options={PACES} value={pace} onChange={setPace} />
-          <Choice label="Shots" options={SHOTS} value={shotProfile} onChange={setShotProfile} />
-          <Choice label="Defense" options={DEFENSES} value={defense} onChange={setDefense} />
-        </div>
-        {office.nextEvent ? (
-          <>
-            {blocked && <p className="mt-4 font-sans text-sm text-clay">{office.nextEvent.blockReason}</p>}
-            <button className="btn mt-5" disabled={blocked || tip.isPending} onClick={() => tip.mutate()}>
-              {tip.isPending ? "Working…" : office.nextEvent.kind === "PREP" ? "Lock in prep" : "Tip off"}
-            </button>
-          </>
-        ) : (
-          <button className="btn mt-5" disabled={savePlan.isPending} onClick={() => savePlan.mutate()}>
-            {savePlan.isPending ? "Saving…" : "Save plan"}
-          </button>
-        )}
-        {(tip.isError || savePlan.isError) && (
-          <p className="mt-3 font-sans text-sm text-clay">
-            {planError(tip.error ?? savePlan.error)}
-          </p>
+      <h2 className="font-display text-2xl italic">Office</h2>
+      <div className="mt-4 grid gap-6 sm:grid-cols-2">
+        <section>
+          <h3 className="font-sans text-xs font-semibold uppercase tracking-widest text-brass">Coach</h3>
+          <p className="mt-2 font-display text-2xl text-ink">{office.coachName}</p>
+          <dl className="mt-3 space-y-1 font-sans text-sm">
+            <Fact label="Focus" value={focus?.title ?? office.focus} />
+            <Fact label="Reputation" value={String(office.reputation)} />
+            <Fact label="Job security" value={String(office.jobSecurity)} />
+          </dl>
+          {focus && <p className="mt-3 font-sans text-sm text-ink/70">{focus.detail}</p>}
+        </section>
+        <section>
+          <h3 className="font-sans text-xs font-semibold uppercase tracking-widest text-brass">Program</h3>
+          <p className="mt-2 font-display text-2xl text-ink">{office.teamName}</p>
+          <dl className="mt-3 space-y-1 font-sans text-sm">
+            <Fact label="Conference" value={office.conference} />
+            <Fact label="Prestige" value={String(office.prestige)} />
+            <Fact label="Season" value={String(office.seasonYear)} />
+          </dl>
+        </section>
+      </div>
+
+      <section className="mt-8">
+        <h3 className="font-sans text-xs font-semibold uppercase tracking-widest text-brass">Record</h3>
+        <dl className="mt-3 grid gap-4 font-sans sm:grid-cols-3">
+          <Place label="Overall" value={`${office.wins}–${office.losses}`} />
+          <Place
+            label="Conference"
+            value={place ? `${place.conferenceWins}–${place.conferenceLosses}` : "—"}
+          />
+          <Place
+            label="Conference place"
+            value={place ? place.label : standings.isError ? "—" : "…"}
+          />
+        </dl>
+        {standings.isError && (
+          <p className="mt-3 font-sans text-sm text-clay">The standings did not load, so the conference place is missing.</p>
         )}
       </section>
 
-      {result ? (
-        <section className={office.nextEvent ? "mt-10" : ""}>
-          <div className="flex items-end justify-between gap-4">
-            <h2 className="font-display text-2xl italic">
-              {result.homeTeam} {result.homeScore}, {result.awayTeam} {result.awayScore}
-            </h2>
-            <p className="font-sans text-sm text-brass">
-              {result.countsInStandings ? "Counts in the standings" : "Exhibition · stays off the record"}
-            </p>
-          </div>
+      {result && (
+        <section className="mt-8">
+          <h3 className="font-sans text-xs font-semibold uppercase tracking-widest text-brass">Last game</h3>
+          <p className="mt-2 font-display text-2xl text-ink">
+            {result.homeTeam} {result.homeScore}, {result.awayTeam} {result.awayScore}
+          </p>
+          <p className="mt-1 font-sans text-sm text-brass">
+            {result.countsInStandings ? "Counts in the standings" : "Exhibition · stays off the record"}
+          </p>
           {result.highlights.length > 0 && (
-            <ul className="mt-4 space-y-2 border-l-2 border-brass pl-4 font-display text-lg">
-              {result.highlights.map((line) => (
+            <ul className="mt-3 space-y-1 font-sans text-sm text-ink/80">
+              {result.highlights.slice(0, 3).map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
           )}
-          <div className="mt-6 space-y-6">
-            {result.teams.map((team) => (
-              <BoxScore key={team.teamName} name={team.teamName} score={team.score} players={team.players} />
-            ))}
-          </div>
+          <Link className="mt-3 inline-block font-sans text-sm text-clay underline" to={`/scores/${result.gameId}`}>
+            Full box score
+          </Link>
         </section>
-      ) : (
-        !office.nextEvent && <p className="font-sans text-ink/70">No result is on the desk yet.</p>
+      )}
+
+      {office.nextEvent && (
+        <div className="mt-8">
+          {blocked && office.nextEvent.blockReason && (
+            <p className="mb-3 font-sans text-sm text-clay">{office.nextEvent.blockReason}</p>
+          )}
+          <button className="btn" disabled={blocked || tip.isPending} onClick={() => tip.mutate()}>
+            {tip.isPending ? "Working…" : continueLabel(office.nextEvent.kind)}
+          </button>
+          {tip.isError && (
+            <p className="mt-3 font-sans text-sm text-clay">
+              {tip.error instanceof ApiError ? tip.error.message : "That did not go through."}
+            </p>
+          )}
+        </div>
       )}
     </div>
   );
 }
 
-function Choice<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: { id: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
+function conferencePlace(rows: Standing[], teamName: string) {
+  const row = rows.find((item) => item.name === teamName);
+  if (!row) {
+    return null;
+  }
+  const ahead = rows.filter(
+    (item) =>
+      item.conferenceWins > row.conferenceWins ||
+      (item.conferenceWins === row.conferenceWins && item.conferenceLosses < row.conferenceLosses),
+  ).length;
+  const tied =
+    rows.filter(
+      (item) => item.conferenceWins === row.conferenceWins && item.conferenceLosses === row.conferenceLosses,
+    ).length > 1;
+  const place = ahead + 1;
+  const text = ordinal(place);
+  return {
+    conferenceWins: row.conferenceWins,
+    conferenceLosses: row.conferenceLosses,
+    label: `${tied ? `T-${text}` : text} of ${rows.length}`,
+  };
+}
+
+function ordinal(n: number) {
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) {
+    return `${n}th`;
+  }
+  switch (n % 10) {
+    case 1:
+      return `${n}st`;
+    case 2:
+      return `${n}nd`;
+    case 3:
+      return `${n}rd`;
+    default:
+      return `${n}th`;
+  }
+}
+
+function continueLabel(kind: string) {
+  if (kind === "PREP") {
+    return "Finish prep";
+  }
+  if (kind === "GAME") {
+    return "Tip off";
+  }
+  if (kind === "SLATE") {
+    return "Play the slate";
+  }
+  return "Continue";
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <fieldset>
-      <legend className="font-sans text-xs font-semibold uppercase tracking-widest text-brass">{label}</legend>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {options.map((option) => (
-          <label
-            key={option.id}
-            className={`cursor-pointer border px-3 py-1 font-sans text-sm ${value === option.id ? "border-clay bg-white text-clay" : "border-paper-dark"}`}
-          >
-            <input
-              className="sr-only"
-              type="radio"
-              name={label}
-              checked={value === option.id}
-              onChange={() => onChange(option.id)}
-            />
-            {option.label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
+    <div className="flex justify-between gap-4">
+      <dt className="text-ink/60">{label}</dt>
+      <dd>{value}</dd>
+    </div>
   );
 }
 
-function planError(error: unknown) {
-  return error instanceof ApiError ? error.message : "That change did not go through.";
-}
-
-function BoxScore({ name, score, players }: { name: string; score: number; players: BoxPlayer[] }) {
-  const dressed = players.filter((player) => player.minutes > 0);
-  const bench = players.length - dressed.length;
+function Place({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <h3 className="font-sans text-sm font-semibold uppercase tracking-widest">
-        {name} <span className="text-clay">{score}</span>
-      </h3>
-      <div className="mt-2 overflow-x-auto">
-        <table className="w-full border-collapse font-sans text-sm">
-          <thead>
-            <tr className="border-b border-ink/20 text-left text-xs uppercase tracking-wider text-ink/60">
-              <th className="py-1 pr-3 font-medium">Player</th>
-              <th className="px-2 font-medium">Min</th>
-              <th className="px-2 font-medium">Pts</th>
-              <th className="px-2 font-medium">Reb</th>
-              <th className="px-2 font-medium">Ast</th>
-              <th className="px-2 font-medium">Stl</th>
-              <th className="px-2 font-medium">Blk</th>
-              <th className="px-2 font-medium">TO</th>
-              <th className="px-2 font-medium">FG</th>
-              <th className="px-2 font-medium">3PT</th>
-              <th className="px-2 font-medium">FT</th>
-            </tr>
-          </thead>
-          <tbody>
-            {dressed.map((player) => (
-              <tr key={player.playerId} className="border-b border-paper-dark">
-                <td className="py-1 pr-3">{player.name}</td>
-                <td className="px-2 tabular-nums">{player.minutes}</td>
-                <td className="px-2 tabular-nums">{player.points}</td>
-                <td className="px-2 tabular-nums">{player.rebounds}</td>
-                <td className="px-2 tabular-nums">{player.assists}</td>
-                <td className="px-2 tabular-nums">{player.steals}</td>
-                <td className="px-2 tabular-nums">{player.blocks}</td>
-                <td className="px-2 tabular-nums">{player.turnovers}</td>
-                <td className="px-2 tabular-nums">{player.fieldGoalsMade}-{player.fieldGoalsAttempted}</td>
-                <td className="px-2 tabular-nums">{player.threesMade}-{player.threesAttempted}</td>
-                <td className="px-2 tabular-nums">{player.freeThrowsMade}-{player.freeThrowsAttempted}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {bench > 0 && <p className="mt-2 font-sans text-xs text-ink/60">{bench} on the bench did not play.</p>}
+      <dt className="text-xs uppercase tracking-widest text-brass">{label}</dt>
+      <dd className="font-display text-3xl text-ink">{value}</dd>
     </div>
   );
 }

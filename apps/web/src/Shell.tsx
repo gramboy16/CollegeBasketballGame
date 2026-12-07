@@ -49,12 +49,17 @@ export function Shell() {
           <Stat label="Next" value={office.nextEvent ? office.nextEvent.kind.toLowerCase() : "clear"} />
         </dl>
         <p className="mt-3 font-display text-lg text-ink">
-          {office.nextEvent?.summary ?? "The exhibition is final. The regular season is still ahead."}
+          {office.nextEvent?.summary ?? "The calendar is clear."}
         </p>
       </header>
-      <nav className="flex gap-6 border-x border-brass/40 bg-paper-dark px-6 py-3 font-sans text-sm font-semibold">
+      <nav className="flex flex-wrap gap-x-6 gap-y-2 border-x border-brass/40 bg-paper-dark px-6 py-3 font-sans text-sm font-semibold">
         <Tab to="/office">Office</Tab>
         <Tab to="/roster">Roster</Tab>
+        <Tab to="/strategy">Strategy</Tab>
+        <Tab to="/standings">Standings</Tab>
+        <Tab to="/teams">Teams</Tab>
+        <Tab to="/leaders">Leaders</Tab>
+        <Tab to="/scores">Scores</Tab>
       </nav>
       <main className="rounded-b-md border border-t-0 border-brass/40 bg-paper px-6 py-6">
         <Outlet context={office} />

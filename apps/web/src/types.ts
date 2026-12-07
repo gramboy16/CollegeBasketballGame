@@ -59,6 +59,7 @@ export type Office = {
   version: number;
   coachName: string;
   focus: Focus;
+  reputation: number;
   teamName: string;
   prestige: number;
   conference: string;
@@ -112,6 +113,95 @@ export type School = {
 export type Schools = {
   name: string;
   conferences: { name: string; schools: School[] }[];
+};
+
+export type Standing = {
+  id: string;
+  name: string;
+  conferenceWins: number;
+  conferenceLosses: number;
+  overallWins: number;
+  overallLosses: number;
+};
+
+export type CareerTeam = {
+  id: string;
+  name: string;
+  conferenceName: string;
+  prestige: number;
+  userControlled: boolean;
+};
+
+export type TeamRosterPlayer = {
+  id: string;
+  name: string;
+  position: string;
+  classYear: string;
+  overall: number;
+  hometown: string;
+  minutes: number;
+};
+
+export type TeamRoster = {
+  id: string;
+  name: string;
+  userControlled: boolean;
+  players: TeamRosterPlayer[];
+};
+
+export type LeaderStat = "pts" | "reb" | "ast";
+
+export type Leader = {
+  id: string;
+  name: string;
+  teamName: string;
+  total: number;
+};
+
+export type FinalGame = {
+  id: string;
+  dayIndex: number;
+  homeName: string;
+  awayName: string;
+  homeScore: number;
+  awayScore: number;
+  userCoached: boolean;
+  countsInStandings: boolean;
+};
+
+export type ScoreLine = {
+  id: string;
+  name: string;
+  minutes: number;
+  points: number;
+  rebounds: number;
+  assists: number;
+  steals: number;
+  blocks: number;
+  turnovers: number;
+  fgm: number;
+  fga: number;
+  tpm: number;
+  tpa: number;
+  ftm: number;
+  fta: number;
+};
+
+export type ScoreSide = {
+  teamName: string;
+  score: number;
+  userTeam: boolean;
+  players: ScoreLine[];
+};
+
+export type GameBox = {
+  id: string;
+  dayIndex: number;
+  userCoached: boolean;
+  countsInStandings: boolean;
+  highlights: string[];
+  home: ScoreSide;
+  away: ScoreSide;
 };
 
 export const FOCUSES: { id: Focus; title: string; detail: string }[] = [

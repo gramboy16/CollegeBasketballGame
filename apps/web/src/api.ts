@@ -1,4 +1,17 @@
-import type { Focus, GamePlan, Office, Roster, Schools } from "./types";
+import type {
+  CareerTeam,
+  FinalGame,
+  Focus,
+  GameBox,
+  GamePlan,
+  Leader,
+  LeaderStat,
+  Office,
+  Roster,
+  Schools,
+  Standing,
+  TeamRoster,
+} from "./types";
 
 const USER_KEY = "program.devUser";
 
@@ -56,6 +69,13 @@ export const api = {
   current: () => request<{ career: Office | null }>("/api/careers/current"),
   schools: () => request<Schools>("/api/schools"),
   roster: (careerId: string) => request<Roster>(`/api/careers/${careerId}/roster`),
+  standings: (careerId: string) => request<Standing[]>(`/api/careers/${careerId}/standings`),
+  teams: (careerId: string) => request<CareerTeam[]>(`/api/careers/${careerId}/teams`),
+  team: (careerId: string, teamId: string) => request<TeamRoster>(`/api/careers/${careerId}/teams/${teamId}`),
+  leaders: (careerId: string, stat: LeaderStat) =>
+    request<Leader[]>(`/api/careers/${careerId}/leaders?stat=${stat}`),
+  games: (careerId: string) => request<FinalGame[]>(`/api/careers/${careerId}/games`),
+  game: (careerId: string, gameId: string) => request<GameBox>(`/api/careers/${careerId}/games/${gameId}`),
   create: (coachName: string, focus: Focus, programId: string) =>
     mutate<Office>("/api/careers", "POST", { coachName, focus, programId }),
   savePlan: (careerId: string, version: number, plan: GamePlan) =>
