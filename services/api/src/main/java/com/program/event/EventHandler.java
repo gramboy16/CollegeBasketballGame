@@ -22,6 +22,21 @@ public class EventHandler {
     }
 
     public EventEntity add(CareerEntity career, SeasonEntity season, GameEntity game, int seq, String kind) {
+        return save(career, season, game, seq, kind, game.dayIndex);
+    }
+
+    public EventEntity add(CareerEntity career, SeasonEntity season, int seq, int dayIndex, String kind) {
+        return save(career, season, null, seq, kind, dayIndex);
+    }
+
+    private EventEntity save(
+            CareerEntity career,
+            SeasonEntity season,
+            GameEntity game,
+            int seq,
+            String kind,
+            int dayIndex
+    ) {
         EventEntity event = new EventEntity();
         event.id = UUID.randomUUID();
         event.career = career;
@@ -30,7 +45,7 @@ public class EventHandler {
         event.kind = kind;
         event.status = "PENDING";
         event.game = game;
-        event.dayIndex = game.dayIndex;
+        event.dayIndex = dayIndex;
         em.persist(event);
         return event;
     }

@@ -16,6 +16,8 @@ import java.util.List;
 @Service
 public class ConferenceInstantiator {
 
+    static final String NON_STANDING = "Non-conference";
+
     private final ConferenceHandler conferenceHandler;
     private final TeamHandler teamHandler;
 
@@ -26,10 +28,38 @@ public class ConferenceInstantiator {
 
     public List<TeamEntity> instantiate(CareerEntity career, Schools schools, String programId) {
         SchoolConference sourceConference = schools.conferenceOf(programId);
-        ConferenceEntity conference = conferenceHandler.create(career, sourceConference.name());
         List<TeamEntity> created = new ArrayList<>();
         GamePlan openingPlan = GamePlan.balanced();
-        for (School source : sourceConference.schools()) {
+        copy(
+                created,
+                career,
+                conferenceHandler.create(career, sourceConference.name()),
+                sourceConference.schools(),
+                programId,
+                openingPlan
+        );
+        if (!schools.opponents().isEmpty()) {
+            copy(
+                    created,
+                    career,
+                    conferenceHandler.create(career, NON_STANDING),
+                    schools.opponents(),
+                    programId,
+                    openingPlan
+            );
+        }
+        return created;
+    }
+
+    private void copy(
+            List<TeamEntity> created,
+            CareerEntity career,
+            ConferenceEntity conference,
+            List<School> schools,
+            String programId,
+            GamePlan openingPlan
+    ) {
+        for (School source : schools) {
             created.add(teamHandler.create(
                     career,
                     conference,
@@ -44,6 +74,5 @@ public class ConferenceInstantiator {
                     openingPlan.defense().name()
             ));
         }
-        return created;
     }
 }

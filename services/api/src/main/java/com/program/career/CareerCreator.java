@@ -85,20 +85,15 @@ public class CareerCreator {
 
         CareerEntity career = careerHandler.create(user);
         var coach = coachHandler.hire(career, request.coachName().trim(), request.focus().name());
-        var conferenceTeams = conferenceInstantiator.instantiate(career, schools, chosen.id());
-        TeamEntity userTeam = conferenceTeams.stream()
+        var allTeams = conferenceInstantiator.instantiate(career, schools, chosen.id());
+        TeamEntity userTeam = allTeams.stream()
                 .filter(team -> team.userControlled)
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("user team was not created"));
         jobHandler.appoint(career, coach, userTeam);
 
-        School opponentSchool = schools.opponentAfter(userTeam.programId);
-        TeamEntity opponent = conferenceTeams.stream()
-                .filter(team -> team.programId.equals(opponentSchool.id()))
-                .findFirst()
-                .orElseThrow();
-        seasonInstantiator.open(career, userTeam, opponent);
-        playerHandler.stock(career, userTeam);
+        playerHandler.stockAll(career, allTeams);
+        seasonInstantiator.open(career, userTeam, allTeams);
 
         Office response = careerSummarizer.of(career);
         commandRunner.store(user, career, key, response);

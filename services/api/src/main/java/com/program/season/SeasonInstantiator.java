@@ -6,6 +6,8 @@ import com.program.game.GameScheduler;
 import com.program.team.TeamEntity;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 public class SeasonInstantiator {
 
@@ -19,10 +21,10 @@ public class SeasonInstantiator {
         this.gameScheduler = gameScheduler;
     }
 
-    public SeasonEntity open(CareerEntity career, TeamEntity userTeam, TeamEntity opponent) {
+    public SeasonEntity open(CareerEntity career, TeamEntity userTeam, List<TeamEntity> teams) {
         SeasonEntity season = seasonHandler.open(career, userTeam);
         careerHandler.attachSeason(career, season);
-        gameScheduler.schedule(career, season, userTeam, opponent);
+        gameScheduler.schedule(career, season, userTeam, teams);
         return season;
     }
 }

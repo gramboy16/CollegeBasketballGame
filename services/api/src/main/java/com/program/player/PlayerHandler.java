@@ -30,6 +30,12 @@ public class PlayerHandler {
         }
     }
 
+    public void stockAll(CareerEntity career, List<TeamEntity> teams) {
+        for (TeamEntity team : teams) {
+            stock(career, team);
+        }
+    }
+
     public List<PlayerEntity> roster(UUID teamId) {
         return players.findByTeam_IdOrderBySlotAsc(teamId);
     }

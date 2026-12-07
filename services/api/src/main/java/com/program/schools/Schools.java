@@ -5,10 +5,11 @@ import org.springframework.http.HttpStatus;
 
 import java.util.List;
 
-public record Schools(String name, List<SchoolConference> conferences) {
+public record Schools(String name, List<SchoolConference> conferences, List<School> opponents) {
 
     public Schools {
         conferences = List.copyOf(conferences);
+        opponents = List.copyOf(opponents);
     }
 
     public School require(String id) {

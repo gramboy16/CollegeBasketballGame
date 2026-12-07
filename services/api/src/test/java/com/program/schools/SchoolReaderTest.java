@@ -30,6 +30,38 @@ class SchoolReaderTest {
     }
 
     @Test
+    void theBuiltInFileListsEightOpponentsOutsideTheConference() {
+        Schools schools = reader.builtIn();
+        assertThat(schools.opponents()).extracting(School::id).containsExactly(
+                "cedar-bend",
+                "kingsport-am",
+                "st-olive",
+                "red-mesa",
+                "holloway",
+                "fort-sabine",
+                "marrow-college",
+                "east-quarry"
+        );
+        assertThat(schools.opponents()).extracting(School::name).containsExactly(
+                "Cedar Bend",
+                "Kingsport A&M",
+                "St. Olive",
+                "Red Mesa",
+                "Holloway",
+                "Fort Sabine",
+                "Marrow College",
+                "East Quarry"
+        );
+        assertThat(schools.opponents()).extracting(School::prestige).containsExactly(4, 3, 5, 2, 3, 4, 2, 6);
+
+        var conferenceIds = schools.conferences().get(0).schools().stream().map(School::id).toList();
+        assertThat(schools.opponents()).extracting(School::id).doesNotContainAnyElementsOf(conferenceIds);
+        assertThatThrownBy(() -> schools.require("cedar-bend"))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("Pick a school");
+    }
+
+    @Test
     void aSecondFileCanDescribeSeveralConferences() {
         Schools schools = reader.read("""
                 {
@@ -56,6 +88,7 @@ class SchoolReaderTest {
         assertThat(schools.conferenceOf("red").name()).isEqualTo("West");
         assertThat(schools.opponentAfter("green").id()).isEqualTo("red");
         assertThat(schools.conferenceOf("blue").schools()).hasSize(2);
+        assertThat(schools.opponents()).isEmpty();
     }
 
     @Test
@@ -76,5 +109,92 @@ class SchoolReaderTest {
                 """))
                 .isInstanceOf(ApiException.class)
                 .hasMessageContaining("school id");
+    }
+
+    @Test
+    void anOpponentCannotReuseAConferenceSchool() {
+        assertThatThrownBy(() -> reader.read("""
+                {
+                  "name": "Custom",
+                  "conferences": [
+                    {
+                      "name": "East",
+                      "schools": [
+                        { "id": "blue", "name": "Blue", "prestige": 7 },
+                        { "id": "gold", "name": "Gold", "prestige": 6 }
+                      ]
+                    }
+                  ],
+                  "opponents": [
+                    { "id": "blue", "name": "Other", "prestige": 3 }
+                  ]
+                }
+                """))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("school id");
+
+        assertThatThrownBy(() -> reader.read("""
+                {
+                  "name": "Custom",
+                  "conferences": [
+                    {
+                      "name": "East",
+                      "schools": [
+                        { "id": "blue", "name": "Blue", "prestige": 7 },
+                        { "id": "gold", "name": "Gold", "prestige": 6 }
+                      ]
+                    }
+                  ],
+                  "opponents": [
+                    { "id": "other", "name": "Blue", "prestige": 3 }
+                  ]
+                }
+                """))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("school name");
+    }
+
+    @Test
+    void anOpponentIsCheckedLikeASchool() {
+        assertThatThrownBy(() -> reader.read("""
+                {
+                  "name": "Custom",
+                  "conferences": [
+                    {
+                      "name": "East",
+                      "schools": [
+                        { "id": "blue", "name": "Blue", "prestige": 7 },
+                        { "id": "gold", "name": "Gold", "prestige": 6 }
+                      ]
+                    }
+                  ],
+                  "opponents": [
+                    { "id": "other", "name": "Other", "prestige": 8 }
+                  ]
+                }
+                """))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("Prestige");
+    }
+
+    @Test
+    void anUnknownKeyIsRejected() {
+        assertThatThrownBy(() -> reader.read("""
+                {
+                  "name": "Custom",
+                  "region": "north",
+                  "conferences": [
+                    {
+                      "name": "East",
+                      "schools": [
+                        { "id": "blue", "name": "Blue", "prestige": 7 },
+                        { "id": "gold", "name": "Gold", "prestige": 6 }
+                      ]
+                    }
+                  ]
+                }
+                """))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("valid JSON");
     }
 }

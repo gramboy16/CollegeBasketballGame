@@ -16,5 +16,15 @@
         { "id": "hearth-university", "name": "Hearth University", "prestige": 5 }
       ]
     }
+  ],
+  "opponents": [
+    { "id": "cedar-bend", "name": "Cedar Bend", "prestige": 4 },
+    { "id": "kingsport-am", "name": "Kingsport A&M", "prestige": 3 },
+    { "id": "st-olive", "name": "St. Olive", "prestige": 5 },
+    { "id": "red-mesa", "name": "Red Mesa", "prestige": 2 },
+    { "id": "holloway", "name": "Holloway", "prestige": 3 },
+    { "id": "fort-sabine", "name": "Fort Sabine", "prestige": 4 },
+    { "id": "marrow-college", "name": "Marrow College", "prestige": 2 },
+    { "id": "east-quarry", "name": "East Quarry", "prestige": 6 }
   ]
 }

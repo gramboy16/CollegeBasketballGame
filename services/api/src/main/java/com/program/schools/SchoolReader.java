@@ -81,7 +81,13 @@ public class SchoolReader {
             }
             conferences.add(new SchoolConference(conferenceName, schools));
         }
-        return new Schools(file.name.trim(), conferences);
+        List<School> opponents = new ArrayList<>();
+        if (file.opponents != null) {
+            for (SchoolShape opponent : file.opponents) {
+                opponents.add(school(opponent, ids, schoolNames));
+            }
+        }
+        return new Schools(file.name.trim(), conferences, opponents);
     }
 
     private School school(SchoolShape school, Set<String> ids, Set<String> schoolNames) {
@@ -120,7 +126,7 @@ public class SchoolReader {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = false)
-    private record FileShape(String name, List<ConferenceShape> conferences) {
+    private record FileShape(String name, List<ConferenceShape> conferences, List<SchoolShape> opponents) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = false)
