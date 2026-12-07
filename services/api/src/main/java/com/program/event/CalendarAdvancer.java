@@ -7,6 +7,7 @@ import com.program.career.Office;
 import com.program.command.CommandRunner;
 import com.program.game.GameEntity;
 import com.program.game.GameRunner;
+import com.program.game.SlateRunner;
 import com.program.season.SeasonEntity;
 import com.program.web.ApiException;
 import org.springframework.http.HttpStatus;
@@ -22,19 +23,22 @@ public class CalendarAdvancer {
     private final CommandRunner commandRunner;
     private final EventHandler eventHandler;
     private final GameRunner gameRunner;
+    private final SlateRunner slateRunner;
 
     public CalendarAdvancer(
             CareerHandler careerHandler,
             CareerSummarizer careerSummarizer,
             CommandRunner commandRunner,
             EventHandler eventHandler,
-            GameRunner gameRunner
+            GameRunner gameRunner,
+            SlateRunner slateRunner
     ) {
         this.careerHandler = careerHandler;
         this.careerSummarizer = careerSummarizer;
         this.commandRunner = commandRunner;
         this.eventHandler = eventHandler;
         this.gameRunner = gameRunner;
+        this.slateRunner = slateRunner;
     }
 
     public Office advance(String sub, UUID careerId, long version, String key) {
@@ -68,6 +72,9 @@ public class CalendarAdvancer {
             eventHandler.finish(event);
         } else if ("GAME".equals(event.kind)) {
             gameRunner.play(career, season, game);
+            eventHandler.finish(event);
+        } else if ("SLATE".equals(event.kind)) {
+            slateRunner.play(career, season, event);
             eventHandler.finish(event);
         } else {
             throw new ApiException(HttpStatus.BAD_REQUEST, "not_ready", "That event is not on the calendar yet.");

@@ -76,6 +76,7 @@ public class CareerSummarizer {
                 career.version,
                 coach.name,
                 coach.focus,
+                coach.reputation,
                 userTeam.name,
                 userTeam.prestige,
                 userTeam.conference.name,
@@ -91,15 +92,28 @@ public class CareerSummarizer {
     }
 
     private NextEvent nextEvent(EventEntity event, TeamEntity userTeam) {
+        if ("SLATE".equals(event.kind)) {
+            return new NextEvent(
+                    event.kind,
+                    event.dayIndex,
+                    "The other games that night are being resolved.",
+                    false,
+                    null
+            );
+        }
         GameEntity game = event.game;
+        if (game == null) {
+            return new NextEvent(event.kind, event.dayIndex, "No game tonight.", false, null);
+        }
         boolean userHome = game.homeTeam.id.equals(userTeam.id);
         String opponent = userHome ? game.awayTeam.name : game.homeTeam.name;
         String site = userHome ? "at home" : "on the road";
+        String counting = game.countsInStandings ? "" : " This game does not count in the standings.";
         if ("PREP".equals(event.kind)) {
             return new NextEvent(
                     "PREP",
                     event.dayIndex,
-                    "Exhibition prep " + site + " against " + opponent + ". The game plan stays with the team until you change it. This game does not count in the standings.",
+                    "Prep " + site + " against " + opponent + "." + counting,
                     false,
                     null
             );
@@ -107,7 +121,7 @@ public class CareerSummarizer {
         return new NextEvent(
                 event.kind,
                 event.dayIndex,
-                "Exhibition tip-off " + site + " against " + opponent + ". Continue to play it. The result stays off the record.",
+                "Tip-off " + site + " against " + opponent + "." + counting + " Continue to play it.",
                 false,
                 null
         );
@@ -115,19 +129,16 @@ public class CareerSummarizer {
 
     private LastResult lastResult(GameEntity game, TeamEntity userTeam) {
         boolean userHome = game.homeTeam.id.equals(userTeam.id);
-        List<BoxPlayer> userLines = gameHandler.lines(game.id).stream()
-                .sorted(Comparator.comparingInt(line -> line.player.slot))
-                .map(this::boxPlayer)
-                .toList();
-        List<BoxPlayer> opponentLines = read(game.opponentBox, new TypeReference<List<BoxPlayer>>() {});
+        TeamEntity opponentTeam = userHome ? game.awayTeam : game.homeTeam;
+        List<PlayerGameStatsEntity> lines = gameHandler.lines(game.id);
         int userScore = userHome ? game.homeScore : game.awayScore;
         int opponentScore = userHome ? game.awayScore : game.homeScore;
-        BoxTeam userBox = new BoxTeam(userTeam.name, true, userScore, userLines);
+        BoxTeam userBox = new BoxTeam(userTeam.name, true, userScore, boxFor(lines, userTeam, game.opponentBox));
         BoxTeam opponentBox = new BoxTeam(
-                userHome ? game.awayTeam.name : game.homeTeam.name,
+                opponentTeam.name,
                 false,
                 opponentScore,
-                opponentLines
+                boxFor(lines, opponentTeam, game.opponentBox)
         );
         return new LastResult(
                 game.id,
@@ -140,6 +151,18 @@ public class CareerSummarizer {
                 read(game.highlights, new TypeReference<List<String>>() {}),
                 List.of(userBox, opponentBox)
         );
+    }
+
+    private List<BoxPlayer> boxFor(List<PlayerGameStatsEntity> lines, TeamEntity team, String opponentBox) {
+        List<BoxPlayer> boxed = lines.stream()
+                .filter(line -> line.player.team != null && line.player.team.id.equals(team.id))
+                .sorted(Comparator.comparingInt(line -> line.player.slot))
+                .map(this::boxPlayer)
+                .toList();
+        if (!boxed.isEmpty()) {
+            return boxed;
+        }
+        return read(opponentBox, new TypeReference<List<BoxPlayer>>() {});
     }
 
     private BoxPlayer boxPlayer(PlayerGameStatsEntity line) {
@@ -167,6 +190,10 @@ public class CareerSummarizer {
         int losses = 0;
         for (GameEntity game : gameHandler.countingFinals(careerId)) {
             boolean userHome = game.homeTeam.id.equals(userTeamId);
+            boolean userAway = game.awayTeam.id.equals(userTeamId);
+            if (!userHome && !userAway) {
+                continue;
+            }
             int userScore = userHome ? game.homeScore : game.awayScore;
             int opponentScore = userHome ? game.awayScore : game.homeScore;
             if (userScore > opponentScore) {

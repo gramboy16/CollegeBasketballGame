@@ -11,6 +11,7 @@ public record Office(
         long version,
         String coachName,
         String focus,
+        int reputation,
         String teamName,
         int prestige,
         String conference,
