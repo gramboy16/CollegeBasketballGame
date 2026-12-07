@@ -145,7 +145,7 @@ The schedule generator builds the event list when the season starts. Continue re
 | --- | --- | --- |
 | Prep | Set rotation and the team's game plan. Spend recruiting points if the event is a Monday. | Saves the plan on the team. The next game reads it from there. |
 | Game | Tip off. | Possession sim. Stores the box score, the seed, and highlights. Updates the record. |
-| Slate | Continue | Rating sim for every other game that night. Updates standings. |
+| Slate | Continue | Possession engine for every other game that night. Stores a box line for both teams. Updates standings. |
 | Conference tournament | Same as a game, if the team is alive | Single elimination. Top two of ten get a bye. |
 | National tournament | Same as a game | 64 teams. Conference champions auto-bid. The rest fill by a rating built from win percentage and opponent win percentage. Four regions. The First Four is left out so the bracket is a clean 64. |
 | Offseason step | Portal, class, job offer | Departures, development, new event list for the next year. |
@@ -436,7 +436,7 @@ Done when a refresh shows the same box score, and the JUnit seed test matches th
 
 ### 2 — Season
 
-Full event list, rating engine, standings, Continue across a year.
+Full event list, possession engine for every game including the slate, standings, Continue across a year. The eight opponents live in the schools file and are not on the new-career list. Every team is stocked at career start.
 
 Done when a conference season can be finished from the UI and the win total matches the stored games.
 

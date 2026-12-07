@@ -1,12 +1,18 @@
 package com.program.web;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.program.event.EventRepository;
+import com.program.game.GameEntity;
 import com.program.game.GameRepository;
 import com.program.game.PlayerGameStatsRepository;
 import com.program.player.LineupBuilder;
 import com.program.player.PlacesReader;
 import com.program.player.PlayerRepository;
+import com.program.schools.School;
+import com.program.schools.SchoolReader;
 import com.program.sim.PossessionEngine;
+import com.program.sim.SimTeam;
+import com.program.team.TeamEntity;
 import com.program.team.TeamRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +34,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -69,6 +76,12 @@ class ExhibitionApiTest {
     private TeamRepository teams;
 
     @Autowired
+    private EventRepository events;
+
+    @Autowired
+    private SchoolReader schoolReader;
+
+    @Autowired
     private PlacesReader places;
 
     @Test
@@ -88,7 +101,7 @@ class ExhibitionApiTest {
 
         JsonNode hearth = createCareer("hearth-" + UUID.randomUUID(), "Nia Cole", "RECRUITER", "hearth-university");
         assertThat(hearth.get("teamName").asText()).isEqualTo("Hearth University");
-        assertThat(hearth.get("nextEvent").get("summary").asText()).contains("Lakehaven State");
+        assertThat(hearth.get("nextEvent").get("kind").asText()).isEqualTo("PREP");
         UUID careerId = UUID.fromString(hearth.get("id").asText());
         new TransactionTemplate(transactions).executeWithoutResult(status -> {
             var userTeam = teams.findAll().stream()
@@ -97,6 +110,83 @@ class ExhibitionApiTest {
                     .orElseThrow();
             assertThat(userTeam.programId).isEqualTo("hearth-university");
             assertThat(userTeam.name).isEqualTo("Hearth University");
+            var prep = events.findAll().stream()
+                    .filter(event -> event.career.id.equals(careerId) && "PENDING".equals(event.status))
+                    .min(Comparator.comparingInt(event -> event.seq))
+                    .orElseThrow();
+            assertThat(prep.kind).isEqualTo("PREP");
+            assertThat(prep.game.countsInStandings).isFalse();
+            var opponent = opponentOf(prep.game, userTeam);
+            assertThat(opponent.conference.name).isEqualTo("Lakes Conference");
+            assertThat(hearth.get("nextEvent").get("summary").asText()).contains(opponent.name);
+        });
+    }
+
+    @Test
+    void aNewCareerCopiesTheConferenceAndTheEightOpponents() {
+        JsonNode schools = get("eighteen-" + UUID.randomUUID(), "/api/schools");
+        assertThat(schools.has("opponents")).isFalse();
+        assertThat(schools.get("conferences")).hasSize(1);
+        assertThat(schools.get("conferences").get(0).get("schools")).hasSize(10);
+        List<String> opponentIds = schoolReader.builtIn().opponents().stream().map(School::id).toList();
+        assertThat(opponentIds).hasSize(8);
+        for (String opponentId : opponentIds) {
+            assertThat(schools.toString()).doesNotContain(opponentId);
+        }
+
+        String user = "eighteen-" + UUID.randomUUID();
+        JsonNode created = createCareer(user, "June Pell", "DEVELOPER", "miller-county");
+        assertThat(created.get("nextEvent").get("kind").asText()).isEqualTo("PREP");
+        UUID careerId = UUID.fromString(created.get("id").asText());
+        new TransactionTemplate(transactions).executeWithoutResult(status -> {
+            var careerTeams = teams.findAll().stream()
+                    .filter(team -> team.career.id.equals(careerId))
+                    .toList();
+            assertThat(careerTeams).hasSize(18);
+            assertThat(careerTeams.stream().filter(team -> team.userControlled)).hasSize(1);
+            assertThat(careerTeams).allSatisfy(team -> {
+                assertThat(team.pace).isEqualTo("NEUTRAL");
+                assertThat(team.shotProfile).isEqualTo("BALANCED");
+                assertThat(team.defense).isEqualTo("DROP");
+            });
+            var lakes = careerTeams.stream()
+                    .filter(team -> team.conference.name.equals("Lakes Conference"))
+                    .toList();
+            var opponents = careerTeams.stream()
+                    .filter(team -> team.conference.name.equals("Non-conference"))
+                    .toList();
+            assertThat(lakes).hasSize(10);
+            assertThat(opponents).hasSize(8);
+            assertThat(opponents).noneMatch(team -> team.userControlled);
+            assertThat(lakes.get(0).conference.id).isNotEqualTo(opponents.get(0).conference.id);
+            assertThat(opponents).extracting(team -> team.programId).containsExactlyInAnyOrderElementsOf(opponentIds);
+            assertThat(careerTeams).allSatisfy(team ->
+                    assertThat(players.findByTeam_IdOrderBySlotAsc(team.id)).hasSize(13));
+
+            var careerGames = games.findAll().stream()
+                    .filter(game -> game.career.id.equals(careerId))
+                    .toList();
+            var userTeam = careerTeams.stream().filter(team -> team.userControlled).findFirst().orElseThrow();
+            var userGames = careerGames.stream().filter(game -> plays(game, userTeam)).toList();
+            var exhibition = userGames.stream().filter(game -> !game.countsInStandings).toList();
+            assertThat(exhibition).hasSize(1);
+            assertThat(opponentOf(exhibition.get(0), userTeam).conference.name).isEqualTo("Lakes Conference");
+            assertThat(userGames.stream().filter(game -> game.countsInStandings
+                    && "Non-conference".equals(opponentOf(game, userTeam).conference.name))).hasSize(8);
+            assertThat(userGames.stream().filter(game -> game.countsInStandings
+                    && "Lakes Conference".equals(opponentOf(game, userTeam).conference.name))).hasSize(18);
+            assertThat(opponents).allSatisfy(team -> {
+                var involved = careerGames.stream().filter(game -> plays(game, team)).toList();
+                assertThat(involved.stream().filter(game -> game.countsInStandings)).hasSize(10);
+                assertThat(involved.stream().filter(game -> !game.countsInStandings)).isEmpty();
+            });
+
+            var firstPending = events.findAll().stream()
+                    .filter(event -> event.career.id.equals(careerId) && "PENDING".equals(event.status))
+                    .min(Comparator.comparingInt(event -> event.seq))
+                    .orElseThrow();
+            assertThat(firstPending.kind).isEqualTo("PREP");
+            assertThat(firstPending.game.countsInStandings).isFalse();
         });
     }
 
@@ -154,7 +244,6 @@ class ExhibitionApiTest {
                 .isEqualTo(played.get("lastResult").get("homeScore").asInt());
         assertThat(again.get("lastResult").get("awayScore").asInt())
                 .isEqualTo(played.get("lastResult").get("awayScore").asInt());
-        assertThat(statLines.findByGame_Id(UUID.fromString(played.get("lastResult").get("gameId").asText()))).hasSize(13);
 
         JsonNode refreshed = get(user, "/api/careers/" + careerId);
         assertThat(refreshed.get("lastResult").get("homeScore").asInt())
@@ -167,14 +256,21 @@ class ExhibitionApiTest {
 
         new TransactionTemplate(transactions).executeWithoutResult(status -> {
             var game = games.findById(UUID.fromString(played.get("lastResult").get("gameId").asText())).orElseThrow();
-            var rosterRows = players.findByTeam_IdOrderBySlotAsc(game.homeTeam.id);
+            boolean tactician = "TACTICIAN".equals(played.get("focus").asText());
             var replay = new PossessionEngine().play(
-                    LineupBuilder.fromPlayers(game.homeTeam, rosterRows, LineupBuilder.planOf(game.homeTeam), true),
-                    LineupBuilder.opponent(game.awayTeam, places.builtIn()),
+                    lineup(game.homeTeam, game.homeTeam.userControlled && tactician),
+                    lineup(game.awayTeam, game.awayTeam.userControlled && tactician),
                     game.seed
             );
             assertThat(replay.homeScore()).isEqualTo(game.homeScore);
             assertThat(replay.awayScore()).isEqualTo(game.awayScore);
+            assertThat(game.countsInStandings).isFalse();
+            List<UUID> storedPlayers = new ArrayList<>();
+            players.findByTeam_IdOrderBySlotAsc(game.homeTeam.id).forEach(player -> storedPlayers.add(player.id));
+            players.findByTeam_IdOrderBySlotAsc(game.awayTeam.id).forEach(player -> storedPlayers.add(player.id));
+            assertThat(statLines.findByGame_Id(game.id))
+                    .extracting(line -> line.player.id)
+                    .containsExactlyInAnyOrderElementsOf(storedPlayers);
         });
     }
 
@@ -247,14 +343,15 @@ class ExhibitionApiTest {
 
         new TransactionTemplate(transactions).executeWithoutResult(status -> {
             var game = games.findById(UUID.fromString(played.get("lastResult").get("gameId").asText())).orElseThrow();
-            var rosterRows = players.findByTeam_IdOrderBySlotAsc(game.homeTeam.id);
+            boolean tactician = "TACTICIAN".equals(played.get("focus").asText());
             var replay = new PossessionEngine().play(
-                    LineupBuilder.fromPlayers(game.homeTeam, rosterRows, LineupBuilder.planOf(game.homeTeam), false),
-                    LineupBuilder.opponent(game.awayTeam, places.builtIn()),
+                    lineup(game.homeTeam, game.homeTeam.userControlled && tactician),
+                    lineup(game.awayTeam, game.awayTeam.userControlled && tactician),
                     game.seed
             );
             assertThat(replay.homeScore()).isEqualTo(game.homeScore);
             assertThat(replay.awayScore()).isEqualTo(game.awayScore);
+            assertThat(game.countsInStandings).isFalse();
         });
     }
 
@@ -308,6 +405,22 @@ class ExhibitionApiTest {
                 new HttpEntity<>(body, headers(user, UUID.randomUUID().toString())),
                 JsonNode.class
         );
+    }
+
+    private SimTeam lineup(TeamEntity team, boolean tactician) {
+        var rosterRows = players.findByTeam_IdOrderBySlotAsc(team.id);
+        if (rosterRows.isEmpty()) {
+            return LineupBuilder.opponent(team, places.builtIn());
+        }
+        return LineupBuilder.fromPlayers(team, rosterRows, LineupBuilder.planOf(team), tactician);
+    }
+
+    private static boolean plays(GameEntity game, TeamEntity team) {
+        return game.homeTeam.id.equals(team.id) || game.awayTeam.id.equals(team.id);
+    }
+
+    private static TeamEntity opponentOf(GameEntity game, TeamEntity team) {
+        return game.homeTeam.id.equals(team.id) ? game.awayTeam : game.homeTeam;
     }
 
     private static HttpHeaders headers(String user, String key) {
