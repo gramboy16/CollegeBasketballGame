@@ -1,35 +1,19 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useOutletContext } from "react-router-dom";
-import { ApiError, api } from "./api";
+import { api } from "./api";
 import type { Office as OfficeView, Standing } from "./types";
 import { FOCUSES } from "./types";
 
 export function Office() {
-  const seeded = useOutletContext<OfficeView>();
-  const queryClient = useQueryClient();
-  const career = useQuery({ queryKey: ["current"], queryFn: api.current });
-  const office = career.data?.career ?? seeded;
+  const office = useOutletContext<OfficeView>();
   const standings = useQuery({
     queryKey: ["standings", office.id],
     queryFn: () => api.standings(office.id),
   });
 
-  const tip = useMutation({
-    mutationFn: () => api.continue(office.id, office.version),
-    onSuccess: (next) => {
-      queryClient.setQueryData(["current"], { career: next });
-      queryClient.invalidateQueries({ queryKey: ["standings", next.id] });
-      queryClient.invalidateQueries({ queryKey: ["leaders", next.id] });
-      queryClient.invalidateQueries({ queryKey: ["games", next.id] });
-      queryClient.invalidateQueries({ queryKey: ["roster", next.id] });
-    },
-  });
-
   const focus = FOCUSES.find((option) => option.id === office.focus);
   const place = standings.data ? conferencePlace(standings.data, office.teamName) : null;
   const result = office.lastResult;
-  const blocked = office.nextEvent?.continueBlocked ?? false;
-
   return (
     <div>
       <h2 className="font-display text-2xl italic">Office</h2>
@@ -94,22 +78,6 @@ export function Office() {
           </Link>
         </section>
       )}
-
-      {office.nextEvent && (
-        <div className="mt-8">
-          {blocked && office.nextEvent.blockReason && (
-            <p className="mb-3 font-sans text-sm text-clay">{office.nextEvent.blockReason}</p>
-          )}
-          <button className="btn" disabled={blocked || tip.isPending} onClick={() => tip.mutate()}>
-            {tip.isPending ? "Working…" : continueLabel(office.nextEvent.kind)}
-          </button>
-          {tip.isError && (
-            <p className="mt-3 font-sans text-sm text-clay">
-              {tip.error instanceof ApiError ? tip.error.message : "That did not go through."}
-            </p>
-          )}
-        </div>
-      )}
     </div>
   );
 }
@@ -152,19 +120,6 @@ function ordinal(n: number) {
     default:
       return `${n}th`;
   }
-}
-
-function continueLabel(kind: string) {
-  if (kind === "PREP") {
-    return "Finish prep";
-  }
-  if (kind === "GAME") {
-    return "Tip off";
-  }
-  if (kind === "SLATE") {
-    return "Play the slate";
-  }
-  return "Continue";
 }
 
 function Fact({ label, value }: { label: string; value: string }) {

@@ -3,11 +3,13 @@ package com.program.event;
 import com.program.career.CareerEntity;
 import com.program.game.GameEntity;
 import com.program.season.SeasonEntity;
-import com.program.web.ApiException;
 import jakarta.persistence.EntityManager;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -50,17 +52,29 @@ public class EventHandler {
         return event;
     }
 
-    public EventEntity requirePending(UUID seasonId) {
-        return events.findFirstBySeason_IdAndStatusOrderBySeqAsc(seasonId, "PENDING")
-                .orElseThrow(() -> new ApiException(
-                        HttpStatus.BAD_REQUEST,
-                        "nothing_to_continue",
-                        "There is no event left on the calendar."
-                ));
-    }
-
     public EventEntity findPending(UUID seasonId) {
         return events.findFirstBySeason_IdAndStatusOrderBySeqAsc(seasonId, "PENDING").orElse(null);
+    }
+
+    public List<EventEntity> pendingOn(UUID seasonId, int dayIndex) {
+        List<EventEntity> pending = new ArrayList<>(
+                events.findBySeason_IdAndDayIndexAndStatusOrderBySeqAsc(seasonId, dayIndex, "PENDING")
+        );
+        pending.sort(Comparator.comparingInt(EventHandler::kindRank).thenComparingInt(event -> event.seq));
+        return pending;
+    }
+
+    public Optional<Integer> lastDay(UUID seasonId) {
+        return events.findFirstBySeason_IdOrderByDayIndexDesc(seasonId).map(event -> event.dayIndex);
+    }
+
+    private static int kindRank(EventEntity event) {
+        return switch (event.kind) {
+            case "PREP" -> 0;
+            case "GAME" -> 1;
+            case "SLATE" -> 2;
+            default -> 3;
+        };
     }
 
     public void finish(EventEntity event) {

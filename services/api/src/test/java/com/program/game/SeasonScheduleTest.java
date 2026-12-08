@@ -2,6 +2,8 @@ package com.program.game;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -76,18 +78,6 @@ class SeasonScheduleTest {
             assertEquals(pair.get(0).homeId(), pair.get(1).awayId());
             assertEquals(pair.get(0).awayId(), pair.get(1).homeId());
         }
-        assertEquals(
-                List.of("L0-L1", "L2-L9", "L3-L8", "L4-L7", "L5-L6"),
-                directed(onDay(result, dayOf(11)))
-        );
-        assertEquals(
-                List.of("L0-L9", "L1-L8", "L2-L7", "L3-L6", "L4-L5"),
-                directed(onDay(result, dayOf(12)))
-        );
-        assertEquals(
-                List.of("L1-L0", "L9-L2", "L8-L3", "L7-L4", "L6-L5"),
-                directed(onDay(result, dayOf(20)))
-        );
     }
 
     @Test
@@ -108,14 +98,6 @@ class SeasonScheduleTest {
             assertEquals(lakesHosts, game.homeId().equals(lakesTeam));
         }
         assertEquals(80, played.size());
-        assertEquals(
-                List.of("L0-O0", "L1-O1", "L2-O2", "L3-O3", "L4-O4", "L5-O5", "L6-O6", "L7-O7"),
-                directed(onDay(result, dayOf(1)))
-        );
-        assertEquals(
-                List.of("O0-L1", "O1-L2", "O2-L3", "O3-L4", "O4-L5", "O5-L6", "O6-L7", "O7-L8"),
-                directed(onDay(result, dayOf(2)))
-        );
     }
 
     @Test
@@ -134,41 +116,84 @@ class SeasonScheduleTest {
     }
 
     @Test
-    void dayIndexesFollowTheThreeFourRule() {
-        SeasonSchedule.Result result = schedule("L0");
-        List<Integer> days = new ArrayList<>();
-        for (SeasonSchedule.Game game : result.games()) {
-            if (days.isEmpty() || days.get(days.size() - 1) != game.dayIndex()) {
-                assertTrue(days.isEmpty() || game.dayIndex() > days.get(days.size() - 1));
-                days.add(game.dayIndex());
-            }
+    void seasonOpensOnTheFirstTuesdayOfNovember() {
+        assertEquals(LocalDate.of(2026, 11, 3), SeasonSchedule.opensOn(2026));
+        for (int year = 2024; year <= 2032; year++) {
+            LocalDate opening = SeasonSchedule.opensOn(year);
+            assertEquals(DayOfWeek.TUESDAY, opening.getDayOfWeek(), Integer.toString(year));
+            assertEquals(11, opening.getMonthValue(), Integer.toString(year));
+            assertTrue(opening.getDayOfMonth() <= 7, Integer.toString(year));
+            assertEquals(year, opening.getYear(), Integer.toString(year));
         }
-        assertEquals(29, days.size());
-        for (int night = 0; night < days.size(); night++) {
-            assertEquals(dayOf(night), days.get(night));
-        }
-        List<Integer> eventDays = new ArrayList<>();
-        for (SeasonSchedule.Event event : result.events()) {
-            if (eventDays.isEmpty() || eventDays.get(eventDays.size() - 1) != event.dayIndex()) {
-                eventDays.add(event.dayIndex());
-            }
-        }
-        assertEquals(days, eventDays);
     }
 
     @Test
-    void firstEventIsPrep() {
+    void aTeamNeverPlaysTwiceOnADayAndRestsBetweenGames() {
+        for (String user : LAKES) {
+            SeasonSchedule.Result result = schedule(user);
+            Map<String, List<Integer>> daysByTeam = new HashMap<>();
+            Map<Integer, Integer> gamesOnDay = new HashMap<>();
+            for (SeasonSchedule.Game game : result.games()) {
+                daysByTeam.computeIfAbsent(game.homeId(), key -> new ArrayList<>()).add(game.dayIndex());
+                daysByTeam.computeIfAbsent(game.awayId(), key -> new ArrayList<>()).add(game.dayIndex());
+                gamesOnDay.merge(game.dayIndex(), 1, Integer::sum);
+                if (game.userCoached()) {
+                    int dow = Math.floorMod(game.dayIndex(), 7);
+                    assertTrue(dow == 0 || dow == 4, user + " day " + game.dayIndex());
+                }
+            }
+            assertEquals(5, gamesOnDay.get(0), user);
+            for (Map.Entry<Integer, Integer> entry : gamesOnDay.entrySet()) {
+                if (entry.getKey() != 0) {
+                    assertTrue(entry.getValue() <= 3, user + " day " + entry.getKey() + " has " + entry.getValue());
+                }
+            }
+            for (Map.Entry<String, List<Integer>> entry : daysByTeam.entrySet()) {
+                List<Integer> sorted = new ArrayList<>(entry.getValue());
+                sorted.sort(Integer::compareTo);
+                assertEquals(sorted.size(), new HashSet<>(sorted).size(), user + " " + entry.getKey());
+                for (int index = 1; index < sorted.size(); index++) {
+                    assertTrue(
+                            sorted.get(index) - sorted.get(index - 1) >= 2,
+                            user + " " + entry.getKey() + " " + sorted
+                    );
+                }
+            }
+        }
+    }
+
+    @Test
+    void aConferenceRoundIsNotFiveGamesOnOneDay() {
+        for (String user : LAKES) {
+            SeasonSchedule.Result result = schedule(user);
+            assertEquals(175, result.games().size());
+            for (int round = 0; round < 18; round++) {
+                int from = 85 + round * 5;
+                Set<Integer> days = new HashSet<>();
+                for (int offset = 0; offset < 5; offset++) {
+                    SeasonSchedule.Game game = result.games().get(from + offset);
+                    assertTrue(game.countsInStandings(), user);
+                    assertTrue(bothLakes(game), user);
+                    days.add(game.dayIndex());
+                }
+                assertTrue(days.size() > 1, user + " round " + round + " " + days);
+            }
+        }
+    }
+
+    @Test
+    void firstEventIsTheExhibitionGame() {
         for (String user : LAKES) {
             SeasonSchedule.Result result = schedule(user);
             SeasonSchedule.Event first = result.events().get(0);
             assertEquals(0, first.seq());
-            assertEquals("PREP", first.kind());
+            assertEquals("GAME", first.kind());
             assertEquals(0, first.dayIndex());
             SeasonSchedule.Game opener = result.games().get(first.gameIndex());
             assertTrue(plays(opener, user));
             assertEquals(false, opener.countsInStandings());
+            assertEquals(0, opener.dayIndex());
 
-            int prep = 0;
             int gameEvents = 0;
             int slate = 0;
             Map<Integer, List<SeasonSchedule.Event>> byDay = new HashMap<>();
@@ -176,10 +201,7 @@ class SeasonScheduleTest {
                 SeasonSchedule.Event event = result.events().get(index);
                 assertEquals(index, event.seq());
                 byDay.computeIfAbsent(event.dayIndex(), day -> new ArrayList<>()).add(event);
-                if ("PREP".equals(event.kind())) {
-                    prep++;
-                    assertTrue(plays(result.games().get(event.gameIndex()), user));
-                } else if ("GAME".equals(event.kind())) {
+                if ("GAME".equals(event.kind())) {
                     gameEvents++;
                     assertTrue(plays(result.games().get(event.gameIndex()), user));
                 } else if ("SLATE".equals(event.kind())) {
@@ -189,22 +211,36 @@ class SeasonScheduleTest {
                     throw new AssertionError(event.kind());
                 }
             }
-            assertEquals(27, prep);
-            assertEquals(27, gameEvents);
-            assertEquals(29, slate);
 
             Set<Integer> userDays = new HashSet<>();
+            Set<Integer> otherDays = new HashSet<>();
+            int userGames = 0;
             for (SeasonSchedule.Game game : result.games()) {
                 boolean userCoached = plays(game, user);
                 assertEquals(userCoached, game.userCoached());
                 if (userCoached) {
                     assertTrue(userDays.add(game.dayIndex()));
+                    userGames++;
+                } else {
+                    otherDays.add(game.dayIndex());
                 }
             }
+            assertEquals(27, userGames);
+            assertEquals(userGames, gameEvents);
+            assertEquals(otherDays.size(), slate);
+
+            Set<Integer> gameDays = new HashSet<>();
+            gameDays.addAll(userDays);
+            gameDays.addAll(otherDays);
+            assertEquals(gameDays, byDay.keySet());
             for (Map.Entry<Integer, List<SeasonSchedule.Event>> entry : byDay.entrySet()) {
                 List<String> kinds = entry.getValue().stream().map(SeasonSchedule.Event::kind).toList();
-                if (userDays.contains(entry.getKey())) {
-                    assertEquals(List.of("PREP", "GAME", "SLATE"), kinds);
+                boolean userPlays = userDays.contains(entry.getKey());
+                boolean othersPlay = otherDays.contains(entry.getKey());
+                if (userPlays && othersPlay) {
+                    assertEquals(List.of("GAME", "SLATE"), kinds);
+                } else if (userPlays) {
+                    assertEquals(List.of("GAME"), kinds);
                 } else {
                     assertEquals(List.of("SLATE"), kinds);
                 }
@@ -232,23 +268,11 @@ class SeasonScheduleTest {
         return left.compareTo(right) < 0 ? left + "|" + right : right + "|" + left;
     }
 
-    private static List<SeasonSchedule.Game> onDay(SeasonSchedule.Result result, int day) {
-        return result.games().stream().filter(game -> game.dayIndex() == day).toList();
-    }
-
     private static List<String> directed(List<SeasonSchedule.Game> games) {
         List<String> lines = new ArrayList<>();
         for (SeasonSchedule.Game game : games) {
             lines.add(game.homeId() + "-" + game.awayId());
         }
         return lines;
-    }
-
-    private static int dayOf(int night) {
-        int day = 0;
-        for (int left = 0; left < night; left++) {
-            day += left % 2 == 0 ? 3 : 4;
-        }
-        return day;
     }
 }

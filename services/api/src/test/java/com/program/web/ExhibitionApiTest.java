@@ -12,6 +12,7 @@ import com.program.schools.School;
 import com.program.schools.SchoolReader;
 import com.program.sim.PossessionEngine;
 import com.program.sim.SimTeam;
+import com.program.team.RotationHandler;
 import com.program.team.TeamEntity;
 import com.program.team.TeamRepository;
 import org.junit.jupiter.api.Test;
@@ -76,6 +77,9 @@ class ExhibitionApiTest {
     private TeamRepository teams;
 
     @Autowired
+    private RotationHandler rotationHandler;
+
+    @Autowired
     private EventRepository events;
 
     @Autowired
@@ -101,7 +105,7 @@ class ExhibitionApiTest {
 
         JsonNode hearth = createCareer("hearth-" + UUID.randomUUID(), "Nia Cole", "RECRUITER", "hearth-university");
         assertThat(hearth.get("teamName").asText()).isEqualTo("Hearth University");
-        assertThat(hearth.get("nextEvent").get("kind").asText()).isEqualTo("PREP");
+        assertThat(hearth.get("nextEvent").get("kind").asText()).isEqualTo("GAME");
         UUID careerId = UUID.fromString(hearth.get("id").asText());
         new TransactionTemplate(transactions).executeWithoutResult(status -> {
             var userTeam = teams.findAll().stream()
@@ -114,7 +118,7 @@ class ExhibitionApiTest {
                     .filter(event -> event.career.id.equals(careerId) && "PENDING".equals(event.status))
                     .min(Comparator.comparingInt(event -> event.seq))
                     .orElseThrow();
-            assertThat(prep.kind).isEqualTo("PREP");
+            assertThat(prep.kind).isEqualTo("GAME");
             assertThat(prep.game.countsInStandings).isFalse();
             var opponent = opponentOf(prep.game, userTeam);
             assertThat(opponent.conference.name).isEqualTo("Lakes Conference");
@@ -136,7 +140,7 @@ class ExhibitionApiTest {
 
         String user = "eighteen-" + UUID.randomUUID();
         JsonNode created = createCareer(user, "June Pell", "DEVELOPER", "miller-county");
-        assertThat(created.get("nextEvent").get("kind").asText()).isEqualTo("PREP");
+        assertThat(created.get("nextEvent").get("kind").asText()).isEqualTo("GAME");
         UUID careerId = UUID.fromString(created.get("id").asText());
         new TransactionTemplate(transactions).executeWithoutResult(status -> {
             var careerTeams = teams.findAll().stream()
@@ -185,7 +189,7 @@ class ExhibitionApiTest {
                     .filter(event -> event.career.id.equals(careerId) && "PENDING".equals(event.status))
                     .min(Comparator.comparingInt(event -> event.seq))
                     .orElseThrow();
-            assertThat(firstPending.kind).isEqualTo("PREP");
+            assertThat(firstPending.kind).isEqualTo("GAME");
             assertThat(firstPending.game.countsInStandings).isFalse();
         });
     }
@@ -226,20 +230,18 @@ class ExhibitionApiTest {
         assertThat(created.get("wins").asInt()).isZero();
         assertThat(created.get("losses").asInt()).isZero();
         assertThat(created.get("jobSecurity").asInt()).isEqualTo(70);
-        assertThat(created.get("nextEvent").get("kind").asText()).isEqualTo("PREP");
+        assertThat(created.get("nextEvent").get("kind").asText()).isEqualTo("GAME");
         assertThat(created.get("teamName").asText()).isEqualTo("North Glass");
+        assertThat(created.get("gamePlan").get("shotProfile").asText()).isEqualTo("BALANCED");
 
         JsonNode roster = get(user, "/api/careers/" + careerId + "/roster");
         assertThat(roster.get("players")).hasSize(13);
         assertThat(roster.get("minutesAssigned").asInt()).isEqualTo(200);
 
-        JsonNode prepped = postContinue(user, careerId, created.get("version").asLong());
-        assertThat(prepped.get("nextEvent").get("kind").asText()).isEqualTo("GAME");
-        assertThat(prepped.get("gamePlan").get("shotProfile").asText()).isEqualTo("BALANCED");
-
         String gameKey = UUID.randomUUID().toString();
-        JsonNode played = postContinue(user, careerId, prepped.get("version").asLong(), gameKey);
-        JsonNode again = postContinue(user, careerId, prepped.get("version").asLong(), gameKey);
+        JsonNode played = postSim(user, careerId, created.get("version").asLong(), "DAY", gameKey);
+        JsonNode again = postSim(user, careerId, created.get("version").asLong(), "DAY", gameKey);
+        assertThat(again.get("currentDay").asInt()).isEqualTo(played.get("currentDay").asInt());
         assertThat(again.get("lastResult").get("homeScore").asInt())
                 .isEqualTo(played.get("lastResult").get("homeScore").asInt());
         assertThat(again.get("lastResult").get("awayScore").asInt())
@@ -258,8 +260,8 @@ class ExhibitionApiTest {
             var game = games.findById(UUID.fromString(played.get("lastResult").get("gameId").asText())).orElseThrow();
             boolean tactician = "TACTICIAN".equals(played.get("focus").asText());
             var replay = new PossessionEngine().play(
-                    lineup(game.homeTeam, game.homeTeam.userControlled && tactician),
-                    lineup(game.awayTeam, game.awayTeam.userControlled && tactician),
+                    lineup(game.homeTeam, game.homeTeam.userControlled && tactician, game.homeTeam.userControlled),
+                    lineup(game.awayTeam, game.awayTeam.userControlled && tactician, game.awayTeam.userControlled),
                     game.seed
             );
             assertThat(replay.homeScore()).isEqualTo(game.homeScore);
@@ -336,8 +338,7 @@ class ExhibitionApiTest {
         assertThat(saved.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(saved.getBody().get("gamePlan").get("shotProfile").asText()).isEqualTo("THREE");
 
-        JsonNode prepped = postContinue(user, careerId, saved.getBody().get("version").asLong());
-        JsonNode played = postContinue(user, careerId, prepped.get("version").asLong());
+        JsonNode played = postSim(user, careerId, saved.getBody().get("version").asLong(), "DAY");
         assertThat(played.get("gamePlan").get("pace").asText()).isEqualTo("FAST");
         assertThat(played.get("gamePlan").get("defense").asText()).isEqualTo("PRESSURE");
 
@@ -345,14 +346,46 @@ class ExhibitionApiTest {
             var game = games.findById(UUID.fromString(played.get("lastResult").get("gameId").asText())).orElseThrow();
             boolean tactician = "TACTICIAN".equals(played.get("focus").asText());
             var replay = new PossessionEngine().play(
-                    lineup(game.homeTeam, game.homeTeam.userControlled && tactician),
-                    lineup(game.awayTeam, game.awayTeam.userControlled && tactician),
+                    lineup(game.homeTeam, game.homeTeam.userControlled && tactician, game.homeTeam.userControlled),
+                    lineup(game.awayTeam, game.awayTeam.userControlled && tactician, game.awayTeam.userControlled),
                     game.seed
             );
             assertThat(replay.homeScore()).isEqualTo(game.homeScore);
             assertThat(replay.awayScore()).isEqualTo(game.awayScore);
             assertThat(game.countsInStandings).isFalse();
         });
+    }
+
+    @Test
+    void nextGameStopsOnTheTipDayAndDayPlaysIt() {
+        String user = "span-" + UUID.randomUUID();
+        JsonNode created = createCareer(user, "Casey Quinn", "TACTICIAN", "north-glass");
+        UUID careerId = UUID.fromString(created.get("id").asText());
+        assertThat(created.get("currentDay").asInt()).isZero();
+        assertThat(created.get("opensOn").asText()).isEqualTo("2026-11-03");
+        assertThat(created.hasNonNull("lastResult")).isFalse();
+
+        Integer tipDay = new TransactionTemplate(transactions).execute(status -> games.findAll().stream()
+                .filter(game -> game.career.id.equals(careerId) && game.userCoached && game.homeScore == null)
+                .map(game -> game.dayIndex)
+                .min(Comparator.naturalOrder())
+                .orElseThrow());
+        assertThat(tipDay).isZero();
+
+        JsonNode stopped = postSim(user, careerId, created.get("version").asLong(), "NEXT_GAME");
+        assertThat(stopped.get("currentDay").asInt()).isZero();
+        assertThat(stopped.hasNonNull("lastResult")).isFalse();
+        assertThat(stopped.get("nextEvent").get("kind").asText()).isEqualTo("GAME");
+        assertThat(stopped.get("version").asLong()).isEqualTo(created.get("version").asLong() + 1);
+        new TransactionTemplate(transactions).executeWithoutResult(status -> assertThat(games.findAll().stream()
+                .filter(game -> game.career.id.equals(careerId) && game.userCoached))
+                .allSatisfy(game -> assertThat(game.homeScore).isNull()));
+
+        JsonNode played = postSim(user, careerId, stopped.get("version").asLong(), "DAY");
+        assertThat(played.get("currentDay").asInt()).isEqualTo(1);
+        assertThat(played.hasNonNull("lastResult")).isTrue();
+        assertThat(played.get("lastResult").get("countsInStandings").asBoolean()).isFalse();
+        assertThat(played.get("version").asLong()).isEqualTo(stopped.get("version").asLong() + 1);
     }
 
     private JsonNode createCareer(String user, String coach, String background, String team) {
@@ -380,15 +413,15 @@ class ExhibitionApiTest {
         return response.getBody();
     }
 
-    private JsonNode postContinue(String user, UUID careerId, long version) {
-        return postContinue(user, careerId, version, UUID.randomUUID().toString());
+    private JsonNode postSim(String user, UUID careerId, long version, String span) {
+        return postSim(user, careerId, version, span, UUID.randomUUID().toString());
     }
 
-    private JsonNode postContinue(String user, UUID careerId, long version, String key) {
+    private JsonNode postSim(String user, UUID careerId, long version, String span, String key) {
         ResponseEntity<JsonNode> response = rest.exchange(
-                "/api/careers/" + careerId + "/continue",
+                "/api/careers/" + careerId + "/sim",
                 HttpMethod.POST,
-                new HttpEntity<>(Map.of("version", version), headers(user, key)),
+                new HttpEntity<>(Map.of("version", version, "span", span), headers(user, key)),
                 JsonNode.class
         );
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -407,12 +440,13 @@ class ExhibitionApiTest {
         );
     }
 
-    private SimTeam lineup(TeamEntity team, boolean tactician) {
+    private SimTeam lineup(TeamEntity team, boolean tactician, boolean scripted) {
         var rosterRows = players.findByTeam_IdOrderBySlotAsc(team.id);
         if (rosterRows.isEmpty()) {
             return LineupBuilder.opponent(team, places.builtIn());
         }
-        return LineupBuilder.fromPlayers(team, rosterRows, LineupBuilder.planOf(team), tactician);
+        var floorPlan = scripted ? rotationHandler.ensure(team, rosterRows) : null;
+        return LineupBuilder.fromPlayers(team, rosterRows, LineupBuilder.planOf(team), tactician, floorPlan);
     }
 
     private static boolean plays(GameEntity game, TeamEntity team) {

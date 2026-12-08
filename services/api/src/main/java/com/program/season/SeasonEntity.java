@@ -10,6 +10,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
@@ -25,6 +26,12 @@ public class SeasonEntity {
 
     @Column(nullable = false)
     public int year;
+
+    @Column(name = "opens_on", nullable = false)
+    public LocalDate opensOn;
+
+    @Column(name = "current_day", nullable = false)
+    public int currentDay;
 
     @Column(nullable = false)
     public String phase;

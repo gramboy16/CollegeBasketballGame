@@ -12,5 +12,14 @@ public interface GameRepository extends JpaRepository<GameEntity, UUID> {
 
     Optional<GameEntity> findFirstBySeason_IdAndUserCoachedTrueAndHomeScoreIsNotNullOrderByDayIndexDesc(UUID seasonId);
 
+    Optional<GameEntity> findFirstBySeason_IdAndUserCoachedTrueAndHomeScoreIsNullAndDayIndexGreaterThanEqualOrderByDayIndexAsc(
+            UUID seasonId,
+            int dayIndex
+    );
+
+    Optional<GameEntity> findFirstBySeason_IdOrderByDayIndexDesc(UUID seasonId);
+
     List<GameEntity> findByCareer_IdAndHomeScoreIsNotNullOrderByDayIndexAscIdAsc(UUID careerId);
+
+    List<GameEntity> findByCareer_IdOrderByDayIndexAscIdAsc(UUID careerId);
 }

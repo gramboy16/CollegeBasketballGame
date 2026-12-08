@@ -21,6 +21,7 @@ import com.program.team.TeamEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -85,25 +86,28 @@ public class CareerSummarizer {
                 job.security,
                 season.year,
                 season.phase,
+                season.opensOn,
+                season.currentDay,
                 new GamePlanView(userTeam.pace, userTeam.shotProfile, userTeam.defense),
-                pending == null ? null : nextEvent(pending, userTeam),
+                pending == null ? null : nextEvent(pending, userTeam, season.opensOn),
                 last == null ? null : lastResult(last, userTeam)
         );
     }
 
-    private NextEvent nextEvent(EventEntity event, TeamEntity userTeam) {
+    private NextEvent nextEvent(EventEntity event, TeamEntity userTeam, LocalDate opensOn) {
+        String when = opensOn.plusDays(event.dayIndex).toString();
         if ("SLATE".equals(event.kind)) {
             return new NextEvent(
                     event.kind,
                     event.dayIndex,
-                    "The other games that night are being resolved.",
+                    "The other games on " + when + " are being resolved.",
                     false,
                     null
             );
         }
         GameEntity game = event.game;
         if (game == null) {
-            return new NextEvent(event.kind, event.dayIndex, "No game tonight.", false, null);
+            return new NextEvent(event.kind, event.dayIndex, "No game on " + when + ".", false, null);
         }
         boolean userHome = game.homeTeam.id.equals(userTeam.id);
         String opponent = userHome ? game.awayTeam.name : game.homeTeam.name;
@@ -113,7 +117,7 @@ public class CareerSummarizer {
             return new NextEvent(
                     "PREP",
                     event.dayIndex,
-                    "Prep " + site + " against " + opponent + "." + counting,
+                    "Prep " + site + " against " + opponent + " on " + when + "." + counting,
                     false,
                     null
             );
@@ -121,7 +125,7 @@ public class CareerSummarizer {
         return new NextEvent(
                 event.kind,
                 event.dayIndex,
-                "Tip-off " + site + " against " + opponent + "." + counting + " Continue to play it.",
+                "Tip-off " + site + " against " + opponent + " on " + when + "." + counting,
                 false,
                 null
         );

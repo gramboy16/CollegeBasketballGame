@@ -4,6 +4,7 @@ import com.program.event.NextEvent;
 import com.program.game.LastResult;
 import com.program.team.GamePlanView;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 public record Office(
@@ -20,6 +21,8 @@ public record Office(
         int jobSecurity,
         int seasonYear,
         String phase,
+        LocalDate opensOn,
+        int currentDay,
         GamePlanView gamePlan,
         NextEvent nextEvent,
         LastResult lastResult

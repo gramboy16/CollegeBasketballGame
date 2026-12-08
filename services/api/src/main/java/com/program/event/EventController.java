@@ -22,13 +22,13 @@ public class EventController {
         this.calendarAdvancer = calendarAdvancer;
     }
 
-    @PostMapping("/careers/{id}/continue")
-    public Office continueCareer(
+    @PostMapping("/careers/{id}/sim")
+    public Office sim(
             @PathVariable UUID id,
             @RequestHeader("Idempotency-Key") String key,
-            @Valid @RequestBody ContinueRequest request,
+            @Valid @RequestBody SimRequest request,
             Authentication authentication
     ) {
-        return calendarAdvancer.advance(authentication.getName(), id, request.version(), key);
+        return calendarAdvancer.sim(authentication.getName(), id, request.version(), request.span(), key);
     }
 }

@@ -66,6 +66,17 @@ public class GameHandler {
         return games.findFirstBySeason_IdAndUserCoachedTrueAndHomeScoreIsNotNullOrderByDayIndexDesc(seasonId);
     }
 
+    public Optional<GameEntity> nextUnplayedUserGame(UUID seasonId, int dayIndex) {
+        return games.findFirstBySeason_IdAndUserCoachedTrueAndHomeScoreIsNullAndDayIndexGreaterThanEqualOrderByDayIndexAsc(
+                seasonId,
+                dayIndex
+        );
+    }
+
+    public Optional<Integer> lastDay(UUID seasonId) {
+        return games.findFirstBySeason_IdOrderByDayIndexDesc(seasonId).map(game -> game.dayIndex);
+    }
+
     public List<GameEntity> countingFinals(UUID careerId) {
         return games.findByCareer_IdAndCountsInStandingsTrueAndHomeScoreIsNotNull(careerId);
     }

@@ -27,7 +27,6 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -73,48 +72,32 @@ class SeasonApiTest {
 
     @Test
     @Timeout(value = 6, unit = TimeUnit.MINUTES)
-    void continuePlaysTheSlateAndTheRecordMatchesCountingGames() {
+    void simDayPlaysTheSlateAndTheRecordMatchesCountingGames() {
         String user = "season-" + UUID.randomUUID();
         JsonNode created = createCareer(user, "June Pell", "DEVELOPER", "calumet-college");
         UUID careerId = UUID.fromString(created.get("id").asText());
-        assertThat(created.get("nextEvent").get("kind").asText()).isEqualTo("PREP");
+        assertThat(created.get("nextEvent").get("kind").asText()).isEqualTo("GAME");
+        assertThat(created.get("currentDay").asInt()).isZero();
         Opening opening = openingGame(careerId);
 
-        JsonNode afterPrep = postContinue(user, careerId, created.get("version").asLong());
-        assertThat(afterPrep.get("nextEvent").get("kind").asText()).isEqualTo("GAME");
-
-        JsonNode office = postContinue(user, careerId, afterPrep.get("version").asLong());
-        assertThat(office.get("nextEvent").get("kind").asText()).isEqualTo("SLATE");
-
-        int slateSteps = 0;
-        do {
-            assertThat(slateSteps).as("slate continues").isLessThan(30);
-            office = postContinue(user, careerId, office.get("version").asLong());
-            slateSteps++;
-        } while (!dayIsFinal(careerId, opening.dayIndex()));
-        assertThat(slateSteps).isPositive();
+        JsonNode office = postSim(user, careerId, created.get("version").asLong(), "DAY");
+        assertThat(office.get("currentDay").asInt()).isEqualTo(opening.dayIndex() + 1);
+        assertThat(dayIsFinal(careerId, opening.dayIndex())).isTrue();
         assertSlate(careerId, opening);
 
-        int steps = 0;
-        while (office.hasNonNull("nextEvent")) {
-            assertThat(steps).as("season continues").isLessThan(500);
-            office = postContinue(user, careerId, office.get("version").asLong());
-            steps++;
-        }
+        office = postSim(user, careerId, office.get("version").asLong(), "YEAR");
         assertThat(office.hasNonNull("nextEvent")).isFalse();
         assertRecord(careerId, office);
     }
 
     private Opening openingGame(UUID careerId) {
         return new TransactionTemplate(transactions).execute(status -> {
-            var prep = events.findAll().stream()
-                    .filter(event -> event.career.id.equals(careerId) && "PENDING".equals(event.status))
-                    .min(Comparator.comparingInt(event -> event.seq))
+            var exhibition = games.findAll().stream()
+                    .filter(game -> game.career.id.equals(careerId) && game.userCoached && !game.countsInStandings)
+                    .findFirst()
                     .orElseThrow();
-            assertThat(prep.kind).isEqualTo("PREP");
-            assertThat(prep.game).isNotNull();
-            assertThat(prep.game.countsInStandings).isFalse();
-            return new Opening(prep.game.id, prep.game.dayIndex);
+            assertThat(exhibition.dayIndex).isZero();
+            return new Opening(exhibition.id, exhibition.dayIndex);
         });
     }
 
@@ -217,15 +200,15 @@ class SeasonApiTest {
         return response.getBody();
     }
 
-    private JsonNode postContinue(String user, UUID careerId, long version) {
+    private JsonNode postSim(String user, UUID careerId, long version, String span) {
         ResponseEntity<JsonNode> response = rest.exchange(
-                "/api/careers/" + careerId + "/continue",
+                "/api/careers/" + careerId + "/sim",
                 HttpMethod.POST,
-                new HttpEntity<>(Map.of("version", version), headers(user, UUID.randomUUID().toString())),
+                new HttpEntity<>(Map.of("version", version, "span", span), headers(user, UUID.randomUUID().toString())),
                 JsonNode.class
         );
         assertThat(response.getStatusCode())
-                .withFailMessage("continue -> %s %s", response.getStatusCode(), response.getBody())
+                .withFailMessage("sim -> %s %s", response.getStatusCode(), response.getBody())
                 .isEqualTo(HttpStatus.OK);
         return response.getBody();
     }
