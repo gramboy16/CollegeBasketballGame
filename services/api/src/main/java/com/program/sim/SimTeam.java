@@ -7,7 +7,8 @@ public record SimTeam(
         String name,
         List<SimPlayer> players,
         GamePlan plan,
-        boolean tactician
+        boolean tactician,
+        FloorPlan floorPlan
 ) {
 
     public SimTeam {

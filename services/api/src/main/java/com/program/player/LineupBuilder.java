@@ -1,6 +1,7 @@
 package com.program.player;
 
 import com.program.sim.Defense;
+import com.program.sim.FloorPlan;
 import com.program.sim.GamePlan;
 import com.program.sim.Pace;
 import com.program.sim.Position;
@@ -18,7 +19,7 @@ public final class LineupBuilder {
     private LineupBuilder() {
     }
 
-    public static SimTeam fromPlayers(TeamEntity team, List<PlayerEntity> players, GamePlan plan, boolean tactician) {
+    public static SimTeam fromPlayers(TeamEntity team, List<PlayerEntity> players, GamePlan plan, boolean tactician, FloorPlan floorPlan) {
         List<SimPlayer> simPlayers = new ArrayList<>();
         for (PlayerEntity player : players) {
             simPlayers.add(new SimPlayer(
@@ -30,7 +31,7 @@ public final class LineupBuilder {
                     player.minutes
             ));
         }
-        return new SimTeam(team.id.toString(), team.name, simPlayers, plan, tactician);
+        return new SimTeam(team.id.toString(), team.name, simPlayers, plan, tactician, floorPlan);
     }
 
     public static SimTeam opponent(TeamEntity team, Places places) {
@@ -51,7 +52,7 @@ public final class LineupBuilder {
                     player.minutes()
             ));
         }
-        return new SimTeam(team.id.toString(), team.name, simPlayers, planOf(team), false);
+        return new SimTeam(team.id.toString(), team.name, simPlayers, planOf(team), false, null);
     }
 
     public static GamePlan planOf(TeamEntity team) {

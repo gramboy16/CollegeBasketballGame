@@ -44,6 +44,12 @@ public class PlayerHandler {
         player.minutes = minutes;
     }
 
+    public void assignChart(PlayerEntity player, String chartPosition, Integer chartString, int minutes) {
+        player.chartPosition = chartPosition;
+        player.chartString = chartString;
+        player.minutes = minutes;
+    }
+
     private PlayerEntity player(CareerEntity career, TeamEntity team, RosterGenerator.GeneratedPlayer source, int slot) {
         PlayerEntity player = new PlayerEntity();
         player.id = UUID.randomUUID();
@@ -73,6 +79,8 @@ public class PlayerHandler {
         player.potential = ratings.potential();
         player.morale = Balance.MORALE_START;
         player.minutes = source.minutes();
+        player.chartPosition = source.chartPosition().name();
+        player.chartString = source.chartString();
         player.origin = "INITIAL";
         return player;
     }

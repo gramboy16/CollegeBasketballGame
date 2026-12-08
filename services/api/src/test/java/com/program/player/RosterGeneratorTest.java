@@ -5,6 +5,7 @@ import com.program.sim.Position;
 import com.program.sim.SeededRandom;
 import org.junit.jupiter.api.Test;
 
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -13,6 +14,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 class RosterGeneratorTest {
 
@@ -66,6 +68,36 @@ class RosterGeneratorTest {
         assertTrue(RosterGenerator.sizeBand(Position.SG).maxHeight() < RosterGenerator.sizeBand(Position.C).minHeight());
         assertTrue(RosterGenerator.sizeBand(Position.PG).maxWeight() < RosterGenerator.sizeBand(Position.C).minWeight());
         assertEquals(players, RosterGenerator.generate(99L, 6, places));
+    }
+
+    @Test
+    void openingMinutesFollowTheDepthChartStrings() {
+        List<RosterGenerator.GeneratedPlayer> players = RosterGenerator.generate(99L, 6, places);
+        Map<Position, Integer> seen = new EnumMap<>(Position.class);
+        int minutes = 0;
+        int first = 0;
+        int second = 0;
+        int third = 0;
+        for (int i = 0; i < players.size(); i++) {
+            RosterGenerator.GeneratedPlayer player = players.get(i);
+            int occurrence = seen.merge(player.position(), 1, Integer::sum);
+            assertEquals(RosterGenerator.positionAt(i), player.position());
+            assertEquals(player.position(), player.chartPosition());
+            assertEquals(occurrence, player.chartString());
+            assertEquals(RosterGenerator.minutesForChartString(occurrence), player.minutes());
+            assertEquals(RosterGenerator.minutesAt(i), player.minutes());
+            minutes += player.minutes();
+            switch (occurrence) {
+                case 1 -> first++;
+                case 2 -> second++;
+                case 3 -> third++;
+                default -> fail("depth " + occurrence);
+            }
+        }
+        assertEquals(5, first);
+        assertEquals(5, second);
+        assertEquals(3, third);
+        assertEquals(Balance.MINUTES_TOTAL, minutes);
     }
 
     @Test

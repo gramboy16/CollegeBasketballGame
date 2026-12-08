@@ -28,8 +28,11 @@ public final class PossessionEngine {
 
         int clock = Balance.GAME_SECONDS;
         for (int trip = 0; trip < trips; trip++) {
-            clock = Math.max(0, clock - lengths[trip]);
+            int length = lengths[trip];
+            clock = Math.max(0, clock - length);
             boolean homeBall = trip % 2 == 0;
+            engage(homeSide, clock, false, board, length);
+            engage(awaySide, clock, false, board, length);
             playPossession(
                     random,
                     homeBall ? homeSide : awaySide,
@@ -39,6 +42,7 @@ public final class PossessionEngine {
                     board
             );
         }
+        playOvertimes(random, homeSide, awaySide, perTeam, board);
 
         List<BoxLine> box = new ArrayList<>();
         addBox(box, homeSide);
@@ -60,11 +64,11 @@ public final class PossessionEngine {
             int clock,
             Scoreboard board
     ) {
-        SimPlayer handler = random.weighted(offense.rotation, this::usage);
+        SimPlayer handler = random.weighted(offense.playing(), player -> usage(offense, player));
         if (random.chance(turnoverRate(offense, defense))) {
             offense.line(handler).turnovers++;
             if (random.chance(Balance.STEAL_ON_TURNOVER)) {
-                SimPlayer stealer = random.weighted(defense.rotation, player -> player.minutes() * player.ratings().perimeterDefense());
+                SimPlayer stealer = random.weighted(defense.playing(), player -> weight(defense, player) * player.ratings().perimeterDefense());
                 defense.line(stealer).steals++;
             }
             return;
@@ -115,7 +119,7 @@ public final class PossessionEngine {
             boolean secondChance
     ) {
         Zone zone = drawZone(random, offense);
-        SimPlayer shooter = random.weighted(offense.rotation, this::usage);
+        SimPlayer shooter = random.weighted(offense.playing(), player -> usage(offense, player));
         Line line = offense.line(shooter);
         line.fieldGoalsAttempted++;
         if (zone == Zone.THREE) {
@@ -144,22 +148,22 @@ public final class PossessionEngine {
             ToIntFunction<SimPlayer> blockSkill = zone == Zone.THREE
                     ? player -> player.ratings().perimeterDefense()
                     : player -> player.ratings().interiorDefense();
-            SimPlayer blocker = random.weighted(defense.rotation, player -> player.minutes() * blockSkill.applyAsInt(player));
+            SimPlayer blocker = random.weighted(defense.playing(), player -> weight(defense, player) * blockSkill.applyAsInt(player));
             defense.line(blocker).blocks++;
         }
         if (!secondChance && random.chance(offensiveReboundRate(offense, defense))) {
-            SimPlayer rebounder = random.weighted(offense.rotation, player -> player.minutes() * player.ratings().rebound());
+            SimPlayer rebounder = random.weighted(offense.playing(), player -> weight(offense, player) * player.ratings().rebound());
             offense.line(rebounder).rebounds++;
             shootFieldGoal(random, offense, defense, offenseIsHome, clock, board, true);
             return;
         }
-        SimPlayer rebounder = random.weighted(defense.rotation, player -> player.minutes() * player.ratings().rebound());
+        SimPlayer rebounder = random.weighted(defense.playing(), player -> weight(defense, player) * player.ratings().rebound());
         defense.line(rebounder).rebounds++;
     }
 
     private void maybeAssist(SeededRandom random, Side offense, SimPlayer shooter) {
         List<SimPlayer> passers = new ArrayList<>();
-        for (SimPlayer player : offense.rotation) {
+        for (SimPlayer player : offense.playing()) {
             if (!player.id().equals(shooter.id())) {
                 passers.add(player);
             }
@@ -173,7 +177,7 @@ public final class PossessionEngine {
                 Balance.ASSIST_MAX
         );
         if (random.chance(chance)) {
-            SimPlayer passer = random.weighted(passers, player -> player.minutes() * player.ratings().playmaking());
+            SimPlayer passer = random.weighted(passers, player -> weight(offense, player) * player.ratings().playmaking());
             offense.line(passer).assists++;
         }
     }
@@ -189,8 +193,64 @@ public final class PossessionEngine {
         return Zone.THREE;
     }
 
-    private double usage(SimPlayer player) {
-        return player.minutes() * Balance.roleWeight(player.position());
+    private double usage(Side side, SimPlayer player) {
+        double role = Balance.roleWeight(player.position());
+        return side.scripted() ? role : player.minutes() * role;
+    }
+
+    private static double weight(Side side, SimPlayer player) {
+        return side.scripted() ? 1 : player.minutes();
+    }
+
+    private void playOvertimes(SeededRandom random, Side homeSide, Side awaySide, int perTeam, Scoreboard board) {
+        if (homeSide.team.floorPlan() == null && awaySide.team.floorPlan() == null) {
+            return;
+        }
+        int overtime = 0;
+        while (board.home == board.away && overtime < FloorPlan.MAX_OVERTIMES) {
+            overtime++;
+            int otPerTeam = Math.max(1, (int) Math.round(perTeam * (FloorPlan.OVERTIME_SECONDS / (double) Balance.GAME_SECONDS)));
+            int trips = otPerTeam * 2;
+            int[] lengths = possessionLengths(trips, FloorPlan.OVERTIME_SECONDS);
+            int clock = FloorPlan.OVERTIME_SECONDS;
+            for (int trip = 0; trip < trips; trip++) {
+                int length = lengths[trip];
+                clock = Math.max(0, clock - length);
+                boolean homeBall = trip % 2 == 0;
+                engage(homeSide, clock, true, board, length);
+                engage(awaySide, clock, true, board, length);
+                playPossession(
+                        random,
+                        homeBall ? homeSide : awaySide,
+                        homeBall ? awaySide : homeSide,
+                        homeBall,
+                        clock,
+                        board
+                );
+            }
+        }
+    }
+
+    private void engage(Side side, int clock, boolean overtime, Scoreboard board, int length) {
+        if (side.team.floorPlan() == null) {
+            return;
+        }
+        side.engage(onFloor(side, clock, overtime, board), length);
+    }
+
+    private List<SimPlayer> onFloor(Side side, int clock, boolean overtime, Scoreboard board) {
+        FloorPlan plan = side.team.floorPlan();
+        List<String> ids;
+        if (overtime) {
+            ids = plan.overtime();
+        } else if (clock <= FloorPlan.GARBAGE_SECONDS && Math.abs(board.home - board.away) >= FloorPlan.GARBAGE_MARGIN) {
+            ids = plan.garbage();
+        } else {
+            int elapsed = Balance.GAME_SECONDS - clock;
+            int segment = Math.min(FloorPlan.SEGMENTS - 1, Math.max(0, elapsed / (FloorPlan.SEGMENT_MINUTES * 60)));
+            ids = plan.regulation().get(segment);
+        }
+        return side.resolve(ids);
     }
 
     private static double turnoverRate(Side offense, Side defense) {
@@ -237,9 +297,13 @@ public final class PossessionEngine {
     }
 
     private static int[] possessionLengths(int trips) {
+        return possessionLengths(trips, Balance.GAME_SECONDS);
+    }
+
+    private static int[] possessionLengths(int trips, int seconds) {
         int[] lengths = new int[trips];
-        int base = Balance.GAME_SECONDS / trips;
-        int extra = Balance.GAME_SECONDS % trips;
+        int base = seconds / trips;
+        int extra = seconds % trips;
         for (int i = 0; i < trips; i++) {
             lengths[i] = base + (i < extra ? 1 : 0);
         }
@@ -248,7 +312,7 @@ public final class PossessionEngine {
 
     private static void addBox(List<BoxLine> box, Side side) {
         for (SimPlayer player : side.team.players()) {
-            box.add(side.line(player).toBox());
+            box.add(side.line(player).toBox(side.minutes(player)));
         }
     }
 
@@ -292,38 +356,89 @@ public final class PossessionEngine {
         private final SimTeam team;
         private final List<SimPlayer> rotation;
         private final Map<String, Line> lines = new LinkedHashMap<>();
-        private final double finishing;
-        private final double midrange;
-        private final double three;
-        private final double playmaking;
-        private final double handle;
-        private final double rebound;
-        private final double perimeter;
-        private final double interior;
-        private final double rimWeight;
-        private final double midWeight;
+        private final Map<String, Integer> playedSeconds = new LinkedHashMap<>();
+        private List<SimPlayer> playing;
+        private double finishing;
+        private double midrange;
+        private double three;
+        private double playmaking;
+        private double handle;
+        private double rebound;
+        private double perimeter;
+        private double interior;
+        private double rimWeight;
+        private double midWeight;
 
         private Side(SimTeam team) {
             this.team = team;
-            List<SimPlayer> playing = new ArrayList<>();
+            List<SimPlayer> available = new ArrayList<>();
             for (SimPlayer player : team.players()) {
                 lines.put(player.id(), new Line(player));
                 if (player.minutes() > 0) {
-                    playing.add(player);
+                    available.add(player);
                 }
             }
-            if (playing.isEmpty()) {
+            if (available.isEmpty()) {
                 throw new IllegalArgumentException(team.name() + " has an empty rotation");
             }
-            this.rotation = List.copyOf(playing);
-            this.finishing = skill(player -> player.ratings().finishing());
-            this.midrange = skill(player -> player.ratings().midrange());
-            this.three = skill(player -> player.ratings().three());
-            this.playmaking = skill(player -> player.ratings().playmaking());
-            this.handle = skill(player -> player.ratings().handle());
-            this.rebound = skill(player -> player.ratings().rebound());
-            this.perimeter = skill(player -> player.ratings().perimeterDefense());
-            this.interior = skill(player -> player.ratings().interiorDefense());
+            this.rotation = List.copyOf(available);
+            this.playing = this.rotation;
+            rate(this.playing);
+        }
+
+        private List<SimPlayer> playing() {
+            return playing;
+        }
+
+        private boolean scripted() {
+            return team.floorPlan() != null;
+        }
+
+        private void engage(List<SimPlayer> onFloor, int seconds) {
+            if (!scripted()) {
+                return;
+            }
+            this.playing = List.copyOf(onFloor);
+            for (SimPlayer player : onFloor) {
+                playedSeconds.merge(player.id(), seconds, Integer::sum);
+            }
+            rate(this.playing);
+        }
+
+        private List<SimPlayer> resolve(List<String> ids) {
+            List<SimPlayer> onFloor = new ArrayList<>();
+            for (String id : ids) {
+                SimPlayer player = null;
+                for (SimPlayer candidate : team.players()) {
+                    if (candidate.id().equals(id)) {
+                        player = candidate;
+                        break;
+                    }
+                }
+                if (player == null) {
+                    throw new IllegalArgumentException(team.name() + " is missing " + id);
+                }
+                onFloor.add(player);
+            }
+            return onFloor;
+        }
+
+        private int minutes(SimPlayer player) {
+            if (!scripted()) {
+                return player.minutes();
+            }
+            return (int) Math.round(playedSeconds.getOrDefault(player.id(), 0) / 60.0);
+        }
+
+        private void rate(List<SimPlayer> group) {
+            this.finishing = skill(group, player -> player.ratings().finishing());
+            this.midrange = skill(group, player -> player.ratings().midrange());
+            this.three = skill(group, player -> player.ratings().three());
+            this.playmaking = skill(group, player -> player.ratings().playmaking());
+            this.handle = skill(group, player -> player.ratings().handle());
+            this.rebound = skill(group, player -> player.ratings().rebound());
+            this.perimeter = skill(group, player -> player.ratings().perimeterDefense());
+            this.interior = skill(group, player -> player.ratings().interiorDefense());
             double[] weights = blendShotWeights();
             this.rimWeight = weights[0];
             this.midWeight = weights[1];
@@ -333,11 +448,12 @@ public final class PossessionEngine {
             return lines.get(player.id());
         }
 
-        private double skill(ToIntFunction<SimPlayer> rating) {
+        private double skill(List<SimPlayer> group, ToIntFunction<SimPlayer> rating) {
             double weighted = 0;
             double minutes = 0;
-            for (SimPlayer player : rotation) {
-                double weight = player.minutes() * Effectiveness.factor(player.ratings().stamina(), player.minutes());
+            for (SimPlayer player : group) {
+                double share = scripted() ? 1 : player.minutes();
+                double weight = share * Effectiveness.factor(player.ratings().stamina(), player.minutes());
                 weighted += weight * rating.applyAsInt(player);
                 minutes += weight;
             }
@@ -381,7 +497,7 @@ public final class PossessionEngine {
             return 2 * (fieldGoalsMade - threesMade) + 3 * threesMade + freeThrowsMade;
         }
 
-        private BoxLine toBox() {
+        private BoxLine toBox(int minutes) {
             if (threesMade > fieldGoalsMade || threesAttempted > fieldGoalsAttempted) {
                 throw new IllegalStateException("three-point line exceeds field goals for " + player.name());
             }
@@ -389,7 +505,7 @@ public final class PossessionEngine {
                     player.id(),
                     player.name(),
                     player.teamId(),
-                    player.minutes(),
+                    minutes,
                     points(),
                     rebounds,
                     assists,

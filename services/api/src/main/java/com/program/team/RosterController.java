@@ -18,10 +18,12 @@ public class RosterController {
 
     private final RosterReader rosterReader;
     private final MinutesSaver minutesSaver;
+    private final RotationMatrixSaver rotationMatrixSaver;
 
-    public RosterController(RosterReader rosterReader, MinutesSaver minutesSaver) {
+    public RosterController(RosterReader rosterReader, MinutesSaver minutesSaver, RotationMatrixSaver rotationMatrixSaver) {
         this.rosterReader = rosterReader;
         this.minutesSaver = minutesSaver;
+        this.rotationMatrixSaver = rotationMatrixSaver;
     }
 
     @GetMapping("/careers/{id}/roster")
@@ -37,5 +39,20 @@ public class RosterController {
             Authentication authentication
     ) {
         return minutesSaver.save(authentication.getName(), id, key, request);
+    }
+
+    @GetMapping("/careers/{id}/rotation-matrix")
+    public RotationMatrix rotationMatrix(@PathVariable UUID id, Authentication authentication) {
+        return rotationMatrixSaver.get(authentication.getName(), id);
+    }
+
+    @PutMapping("/careers/{id}/rotation-matrix")
+    public RotationMatrix saveRotationMatrix(
+            @PathVariable UUID id,
+            @RequestHeader("Idempotency-Key") String key,
+            @Valid @RequestBody RotationMatrixRequest request,
+            Authentication authentication
+    ) {
+        return rotationMatrixSaver.save(authentication.getName(), id, key, request);
     }
 }

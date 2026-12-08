@@ -25,13 +25,6 @@ public final class RosterGenerator {
             ClassYear.FRESHMAN, ClassYear.FRESHMAN, ClassYear.FRESHMAN
     };
 
-    /** Starters, then a four-player bench. The last four are on the roster and play zero minutes. */
-    private static final int[] MINUTES = {
-            34, 32, 30, 28, 26,
-            16, 14, 12, 8,
-            0, 0, 0, 0
-    };
-
     private RosterGenerator() {
     }
 
@@ -44,6 +37,8 @@ public final class RosterGenerator {
             ClassYear classYear,
             Ratings ratings,
             int minutes,
+            Position chartPosition,
+            int chartString,
             String hometown,
             String state,
             int height,
@@ -61,8 +56,30 @@ public final class RosterGenerator {
         return YEARS[index];
     }
 
+    /** First time a position appears is string 1, the next is string 2, then string 3. */
+    public static int chartStringAt(int index) {
+        int occurrence = 0;
+        Position position = POSITIONS[index];
+        for (int i = 0; i <= index; i++) {
+            if (POSITIONS[i] == position) {
+                occurrence++;
+            }
+        }
+        return occurrence;
+    }
+
+    /** First string plays 32, the second plays 8, and the third does not play. */
+    public static int minutesForChartString(int chartString) {
+        return switch (chartString) {
+            case 1 -> 32;
+            case 2 -> 8;
+            case 3 -> 0;
+            default -> throw new IllegalArgumentException("chart string");
+        };
+    }
+
     public static int minutesAt(int index) {
-        return MINUTES[index];
+        return minutesForChartString(chartStringAt(index));
     }
 
     /**
@@ -71,12 +88,12 @@ public final class RosterGenerator {
      * for the same state-then-city draw.
      */
     public static List<GeneratedPlayer> generate(long seed, int prestige, Places places) {
-        if (POSITIONS.length != Balance.ROSTER_SIZE || YEARS.length != Balance.ROSTER_SIZE || MINUTES.length != Balance.ROSTER_SIZE) {
+        if (POSITIONS.length != Balance.ROSTER_SIZE || YEARS.length != Balance.ROSTER_SIZE) {
             throw new IllegalStateException("roster shape");
         }
         int minutes = 0;
-        for (int value : MINUTES) {
-            minutes += value;
+        for (int i = 0; i < Balance.ROSTER_SIZE; i++) {
+            minutes += minutesAt(i);
         }
         if (minutes != Balance.MINUTES_TOTAL) {
             throw new IllegalStateException("default minutes must sum to 200");
@@ -111,7 +128,9 @@ public final class RosterGenerator {
                     POSITIONS[i],
                     YEARS[i],
                     ratingRows.get(i),
-                    MINUTES[i],
+                    minutesAt(i),
+                    POSITIONS[i],
+                    chartStringAt(i),
                     home.city(),
                     home.state(),
                     height,

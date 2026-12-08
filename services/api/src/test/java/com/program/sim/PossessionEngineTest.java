@@ -23,7 +23,7 @@ class PossessionEngineTest {
         assertEquals(67, first.awayScore());
         assertEquals(List.of(
                 "Away rips off a 11-0 run.",
-                "Player 2 scores 8 points in a short span."
+                "Player 2 scores 10 points in a short span."
         ), first.highlights());
         assertTrue(first.highlights().size() <= Balance.HIGHLIGHT_LIMIT);
         assertTrue(first.homeScore() >= 48 && first.homeScore() <= 110, "home " + first.homeScore());
@@ -56,6 +56,27 @@ class PossessionEngineTest {
             threesWithThree += threes(engine.play(withPlan(roster, new GamePlan(Pace.NEUTRAL, ShotProfile.THREE, Defense.DROP)), opponent, seed), "home");
         }
         assertTrue(threesWithThree > threesWithRim, "three plan " + threesWithThree + " rim plan " + threesWithRim);
+    }
+
+    @Test
+    void aPlayerLeftOutOfTheMatrixDoesNotScore() {
+        SimTeam home = even("home", "Home", 65, GamePlan.balanced());
+        List<String> starters = home.players().subList(0, 5).stream().map(SimPlayer::id).toList();
+        List<List<String>> regulation = new ArrayList<>();
+        for (int segment = 0; segment < FloorPlan.SEGMENTS; segment++) {
+            regulation.add(starters);
+        }
+        FloorPlan plan = new FloorPlan(regulation, starters, starters);
+        SimTeam scripted = new SimTeam(home.id(), home.name(), home.players(), home.plan(), false, plan);
+        GameResult result = engine.play(scripted, even("away", "Away", 65, GamePlan.balanced()), 3L);
+        assertBoxScoreAddsUp(result, "home");
+        for (BoxLine line : result.boxScore()) {
+            if (!"home".equals(line.teamId()) || starters.contains(line.playerId())) {
+                continue;
+            }
+            assertEquals(0, line.points(), line.playerId());
+            assertEquals(0, line.minutes(), line.playerId());
+        }
     }
 
     @Test
@@ -114,11 +135,11 @@ class PossessionEngineTest {
             Ratings ratings = new Ratings(rating, rating, rating, rating, rating, rating, rating, rating, 80, rating, rating);
             players.add(new SimPlayer(id + "-" + i, "Player " + i, id, RosterGenerator.positionAt(i), ratings, RosterGenerator.minutesAt(i)));
         }
-        return new SimTeam(id, name, players, plan, false);
+        return new SimTeam(id, name, players, plan, false, null);
     }
 
     private static SimTeam withPlan(SimTeam team, GamePlan plan) {
-        return new SimTeam(team.id(), team.name(), team.players(), plan, team.tactician());
+        return new SimTeam(team.id(), team.name(), team.players(), plan, team.tactician(), team.floorPlan());
     }
 
     private static SimTeam starred(String id, String name, int starStamina) {
@@ -139,7 +160,7 @@ class PossessionEngineTest {
             SimPlayer player = players.get(i);
             withMinutes.add(new SimPlayer(player.id(), player.name(), player.teamId(), player.position(), player.ratings(), minutes[i]));
         }
-        return new SimTeam(id, name, withMinutes, GamePlan.balanced(), false);
+        return new SimTeam(id, name, withMinutes, GamePlan.balanced(), false, null);
     }
 
     private static int[] minutesWithStarAt36() {

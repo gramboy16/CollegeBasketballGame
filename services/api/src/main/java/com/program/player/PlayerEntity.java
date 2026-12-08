@@ -97,6 +97,12 @@ public class PlayerEntity {
     @Column(nullable = false)
     public int minutes;
 
+    @Column(name = "chart_position")
+    public String chartPosition;
+
+    @Column(name = "chart_string")
+    public Integer chartString;
+
     @Column(nullable = false)
     public String origin;
 
