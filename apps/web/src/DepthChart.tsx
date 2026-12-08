@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useOutletContext } from "react-router-dom";
 import { ApiError, api } from "./api";
+import { lineupChemistry } from "./chemistry";
 import { PlayerLink } from "./PlayerCard";
 import type { Office, RosterPlayer } from "./types";
 
@@ -73,6 +74,7 @@ export function DepthChart() {
     && current.garbage.length === ON_FLOOR;
   const lineup = blockLineup(current, selected);
   const seats = seatsOf(lineup, players);
+  const chemistry = lineupChemistry(lineup, players, roster.data.pairs ?? []);
 
   function edit(next: Matrix) {
     setDraft({ signature, matrix: next });
@@ -187,6 +189,9 @@ export function DepthChart() {
         <h3 className="font-sans text-sm font-semibold">
           {blockTitle(selected)}
           <span className="ml-3 font-normal tracking-wide text-ink/50">{shape(lineup, players)}</span>
+          {chemistry !== null && (
+            <span className="ml-3 font-normal tabular-nums text-ink/70">Chemistry {chemistry.toFixed(1)}</span>
+          )}
         </h3>
         <div className="mt-2 grid max-w-3xl grid-cols-5 gap-2">
           {SEATS.map((seat, index) => {
