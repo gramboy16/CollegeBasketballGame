@@ -9,6 +9,7 @@ import java.util.function.ToIntFunction;
 /**
  * Possession simulator for the user's game. The seed fixes every roll, including the highlights.
  * Each team gets {@code round(68 * shared pace)} possessions. Home starts, and the teams alternate.
+ * The home team also gets {@link Balance#HOME_COURT} on the shot margin, split across the two ends.
  */
 public final class PossessionEngine {
 
@@ -125,8 +126,8 @@ public final class PossessionEngine {
         if (zone == Zone.THREE) {
             line.threesAttempted++;
         }
-        double offenseRating = zoneOffense(shooter, zone) + offense.chemistry;
-        double defenseRating = zoneDefense(defense, zone);
+        double offenseRating = zoneOffense(shooter, zone) + offense.chemistry + homeCourt(offenseIsHome);
+        double defenseRating = zoneDefense(defense, zone) + homeCourt(!offenseIsHome);
         double make = clamp(
                 zoneBase(zone) + (offenseRating - defenseRating) * Balance.MAKE_PER_POINT,
                 Balance.MAKE_MIN,
@@ -271,6 +272,11 @@ public final class PossessionEngine {
     private static double offensiveReboundRate(Side offense, Side defense) {
         double rate = Balance.ORB_BASE + (offense.rebound - defense.rebound) * Balance.ORB_PER_POINT;
         return clamp(rate, Balance.ORB_MIN, Balance.ORB_MAX);
+    }
+
+    /** Half of the home-court margin, so the two ends together match {@link Balance#HOME_COURT}. */
+    private static double homeCourt(boolean home) {
+        return home ? Balance.HOME_COURT / 2.0 : 0;
     }
 
     private static double zoneOffense(SimPlayer shooter, Zone zone) {

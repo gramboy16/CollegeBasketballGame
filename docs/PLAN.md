@@ -200,7 +200,7 @@ Two engines share the domain types and a seeded RNG. The seed is stored on the g
 
 Team skill for a category is the minutes-weighted average of the rotation.
 
-- Total possessions = `round(68 * sharedPaceFactor)`. Home team takes the first. Teams alternate.
+- Total possessions = `round(68 * sharedPaceFactor)`. Home team takes the first. Teams alternate. The home team also gets the 3.5 home-court margin on the shot, split evenly between its own shot and the opponent's.
 - Turnover check uses ball handling, defensive pressure, and pace.
 - Otherwise a shot zone is drawn from the blended weights. The shooter is drawn from usage (minutes times a role weight). Defense is the opponent's team defense rating for that zone. A later slice can match up individual defenders. Zone make-rates differ: rim is the easiest, midrange the hardest, threes in between. Base rates live in `Balance`.
 - A miss gets one offensive-rebound chance, then a second shot, then a dead ball.

@@ -19,15 +19,35 @@ class PossessionEngineTest {
         GameResult second = engine.play(even("home", "Home", 65, GamePlan.balanced()), even("away", "Away", 65, GamePlan.balanced()), 1L);
         assertEquals(first, second);
         assertBoxScoreAddsUp(first, "home");
-        assertEquals(70, first.homeScore());
-        assertEquals(67, first.awayScore());
+        assertEquals(71, first.homeScore());
+        assertEquals(63, first.awayScore());
         assertEquals(List.of(
-                "Away rips off a 11-0 run.",
-                "Player 2 scores 10 points in a short span."
+                "Away rips off a 11-0 run."
         ), first.highlights());
         assertTrue(first.highlights().size() <= Balance.HIGHLIGHT_LIMIT);
         assertTrue(first.homeScore() >= 48 && first.homeScore() <= 110, "home " + first.homeScore());
         assertTrue(first.awayScore() >= 48 && first.awayScore() <= 110, "away " + first.awayScore());
+    }
+
+    @Test
+    void theHomeTeamHasASlightLean() {
+        int homeWins = 0;
+        int homePoints = 0;
+        int awayPoints = 0;
+        for (int seed = 1; seed <= Balance.RATING_GAP_TEST_SEEDS; seed++) {
+            GameResult result = engine.play(
+                    even("home", "Home", 65, GamePlan.balanced()),
+                    even("away", "Away", 65, GamePlan.balanced()),
+                    seed
+            );
+            homePoints += result.homeScore();
+            awayPoints += result.awayScore();
+            if (result.homeScore() > result.awayScore()) {
+                homeWins++;
+            }
+        }
+        assertTrue(homePoints > awayPoints, "home " + homePoints + " away " + awayPoints);
+        assertTrue(homeWins > Balance.RATING_GAP_TEST_SEEDS / 2, "home wins " + homeWins);
     }
 
     @Test
