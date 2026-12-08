@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 import { api } from "./api";
+import { PlayerLink } from "./PlayerCard";
 import type { Office } from "./types";
 
 export function TeamPage() {
@@ -61,7 +62,11 @@ export function TeamPage() {
             <tbody>
               {roster.players.map((player) => (
                 <tr key={player.id} className="border-b border-paper-dark">
-                  <td className="py-2 pr-3 font-medium">{player.name}</td>
+                  <td className="py-2 pr-3 font-medium">
+                    <PlayerLink id={player.id} className="underline decoration-brass/40">
+                      {player.name}
+                    </PlayerLink>
+                  </td>
                   <td className="px-2">{player.position}</td>
                   <td className="px-2 capitalize">{player.classYear.toLowerCase()}</td>
                   <td className="px-2 tabular-nums">{player.overall}</td>

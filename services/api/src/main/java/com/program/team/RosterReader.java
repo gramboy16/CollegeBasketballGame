@@ -7,10 +7,13 @@ import com.program.player.PlayerEntity;
 import com.program.player.PlayerHandler;
 import com.program.sim.Balance;
 import com.program.sim.Ratings;
+import com.program.stats.RosterSeason;
+import com.program.stats.RosterSeasonReader;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -18,10 +21,12 @@ public class RosterReader {
 
     private final CareerHandler careerHandler;
     private final PlayerHandler playerHandler;
+    private final RosterSeasonReader rosterSeasonReader;
 
-    public RosterReader(CareerHandler careerHandler, PlayerHandler playerHandler) {
+    public RosterReader(CareerHandler careerHandler, PlayerHandler playerHandler, RosterSeasonReader rosterSeasonReader) {
         this.careerHandler = careerHandler;
         this.playerHandler = playerHandler;
+        this.rosterSeasonReader = rosterSeasonReader;
     }
 
     @Transactional(readOnly = true)
@@ -33,17 +38,18 @@ public class RosterReader {
         TeamEntity userTeam = career.currentSeason.userTeam;
         List<PlayerEntity> roster = playerHandler.roster(userTeam.id);
         int assigned = roster.stream().mapToInt(player -> player.minutes).sum();
+        Map<UUID, RosterSeason> seasons = rosterSeasonReader.read(career);
         return new Roster(
                 career.id,
                 career.version,
                 userTeam.name,
                 assigned,
                 Balance.MINUTES_TOTAL,
-                roster.stream().map(this::player).toList()
+                roster.stream().map(player -> player(player, seasons.getOrDefault(player.id, RosterSeason.NONE))).toList()
         );
     }
 
-    private RosterPlayer player(PlayerEntity player) {
+    private RosterPlayer player(PlayerEntity player, RosterSeason season) {
         Ratings ratings = LineupBuilder.ratings(player);
         return new RosterPlayer(
                 player.id,
@@ -64,7 +70,16 @@ public class RosterReader {
                 player.potential,
                 player.minutes,
                 player.morale,
-                player.origin
+                player.origin,
+                player.hometown,
+                player.state,
+                player.height,
+                player.weight,
+                player.wingspan,
+                player.recruitingRank,
+                season,
+                player.chartPosition,
+                player.chartString
         );
     }
 }

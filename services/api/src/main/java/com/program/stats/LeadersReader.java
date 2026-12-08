@@ -20,7 +20,7 @@ import java.util.UUID;
 @Service
 public class LeadersReader {
 
-    private static final Set<String> STATS = Set.of("pts", "reb", "ast");
+    private static final Set<String> STATS = Set.of("pts", "reb", "ast", "stl", "blk", "tpm");
     private static final int LIMIT = 10;
 
     private final CareerHandler careers;
@@ -35,34 +35,25 @@ public class LeadersReader {
     public List<Leader> leaders(String sub, UUID careerId, String stat) {
         careers.requireOwned(sub, careerId);
         if (stat == null || !STATS.contains(stat)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_stat", "Leaders are points, rebounds, or assists.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_stat", "Leaders are points, rebounds, assists, steals, blocks, or threes.");
         }
         Map<UUID, Total> totals = new LinkedHashMap<>();
         for (PlayerGameStatsEntity line : stats.findCountingLines(careerId)) {
+            if (line.minutes <= 0) {
+                continue;
+            }
             PlayerEntity player = line.player;
             Total total = totals.computeIfAbsent(
                     player.id,
                     id -> new Total(id, player.name, teamName(player))
             );
-            total.sum += value(line, stat);
+            total.add(line);
         }
         List<Total> ranked = new ArrayList<>(totals.values());
-        ranked.sort(Comparator.comparingInt(Total::sum).reversed()
+        ranked.sort(Comparator.comparingDouble((Total total) -> total.perGame(stat)).reversed()
                 .thenComparing((Total total) -> total.name, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(total -> total.id));
-        return ranked.stream()
-                .limit(LIMIT)
-                .map(total -> new Leader(total.id, total.name, total.teamName, total.sum))
-                .toList();
-    }
-
-    private static int value(PlayerGameStatsEntity line, String stat) {
-        return switch (stat) {
-            case "pts" -> line.points;
-            case "reb" -> line.rebounds;
-            case "ast" -> line.assists;
-            default -> throw new IllegalStateException(stat);
-        };
+        return ranked.stream().limit(LIMIT).map(Total::leader).toList();
     }
 
     private static String teamName(PlayerEntity player) {
@@ -76,7 +67,20 @@ public class LeadersReader {
         private final UUID id;
         private final String name;
         private final String teamName;
-        private int sum;
+        private int games;
+        private int minutes;
+        private int points;
+        private int rebounds;
+        private int assists;
+        private int steals;
+        private int blocks;
+        private int turnovers;
+        private int threes;
+        private int fieldGoalsMade;
+        private int fieldGoalsAttempted;
+        private int threesAttempted;
+        private int freeThrowsMade;
+        private int freeThrowsAttempted;
 
         private Total(UUID id, String name, String teamName) {
             this.id = id;
@@ -84,8 +88,61 @@ public class LeadersReader {
             this.teamName = teamName;
         }
 
-        private int sum() {
-            return sum;
+        private void add(PlayerGameStatsEntity line) {
+            games++;
+            minutes += line.minutes;
+            points += line.points;
+            rebounds += line.rebounds;
+            assists += line.assists;
+            steals += line.steals;
+            blocks += line.blocks;
+            turnovers += line.turnovers;
+            threes += line.tpm;
+            fieldGoalsMade += line.fgm;
+            fieldGoalsAttempted += line.fga;
+            threesAttempted += line.tpa;
+            freeThrowsMade += line.ftm;
+            freeThrowsAttempted += line.fta;
+        }
+
+        private double perGame(String stat) {
+            int total = switch (stat) {
+                case "pts" -> points;
+                case "reb" -> rebounds;
+                case "ast" -> assists;
+                case "stl" -> steals;
+                case "blk" -> blocks;
+                case "tpm" -> threes;
+                default -> throw new IllegalStateException(stat);
+            };
+            return (double) total / games;
+        }
+
+        private Leader leader() {
+            return new Leader(
+                    id,
+                    name,
+                    teamName,
+                    games,
+                    per(minutes),
+                    per(points),
+                    per(rebounds),
+                    per(assists),
+                    per(steals),
+                    per(blocks),
+                    per(turnovers),
+                    per(threes),
+                    fieldGoalsMade,
+                    fieldGoalsAttempted,
+                    threes,
+                    threesAttempted,
+                    freeThrowsMade,
+                    freeThrowsAttempted
+            );
+        }
+
+        private double per(int total) {
+            return (double) total / games;
         }
     }
 }

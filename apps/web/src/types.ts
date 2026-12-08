@@ -1,4 +1,5 @@
 export type Focus = "RECRUITER" | "TACTICIAN" | "DEVELOPER";
+export type SimSpan = "DAY" | "WEEK" | "MONTH" | "YEAR" | "NEXT_GAME";
 export type Pace = "SLOW" | "NEUTRAL" | "FAST";
 export type ShotProfile = "RIM" | "BALANCED" | "THREE";
 export type Defense = "DROP" | "PRESSURE";
@@ -68,10 +69,41 @@ export type Office = {
   jobSecurity: number;
   seasonYear: number;
   phase: string;
+  opensOn: string;
+  currentDay: number;
   gamePlan: GamePlan | null;
   nextEvent: NextEvent | null;
   lastResult: LastResult | null;
 };
+
+export type RosterSeason = {
+  games: number;
+  minutesPlayed: number;
+  points: number;
+  rebounds: number;
+  assists: number;
+  steals: number;
+  blocks: number;
+  fieldGoalsMade: number;
+  fieldGoalsAttempted: number;
+  threesMade: number;
+  threesAttempted: number;
+  freeThrowsMade: number;
+  freeThrowsAttempted: number;
+};
+
+export type RotationMatrix = {
+  careerId: string;
+  version: number;
+  segmentMinutes: number;
+  regulation: string[][];
+  overtime: string[];
+  garbage: string[];
+};
+
+export type ChartPosition = "PG" | "SG" | "SF" | "PF" | "C";
+
+export type ChartString = 1 | 2 | 3;
 
 export type RosterPlayer = {
   id: string;
@@ -93,6 +125,15 @@ export type RosterPlayer = {
   minutes: number;
   morale: number;
   origin: string;
+  hometown: string;
+  state: string;
+  height: number;
+  weight: number;
+  wingspan: number;
+  recruitingRank: number | null;
+  season: RosterSeason;
+  chartPosition?: ChartPosition | null;
+  chartString?: ChartString | null;
 };
 
 export type Roster = {
@@ -149,13 +190,100 @@ export type TeamRoster = {
   players: TeamRosterPlayer[];
 };
 
-export type LeaderStat = "pts" | "reb" | "ast";
+export type LeaderStat = "pts" | "reb" | "ast" | "stl" | "blk" | "tpm";
 
 export type Leader = {
   id: string;
   name: string;
   teamName: string;
-  total: number;
+  games: number;
+  minutesPerGame: number;
+  pointsPerGame: number;
+  reboundsPerGame: number;
+  assistsPerGame: number;
+  stealsPerGame: number;
+  blocksPerGame: number;
+  turnoversPerGame: number;
+  threesPerGame: number;
+  fieldGoalsMade: number;
+  fieldGoalsAttempted: number;
+  threesMade: number;
+  threesAttempted: number;
+  freeThrowsMade: number;
+  freeThrowsAttempted: number;
+};
+
+export type PlayerRatings = {
+  finishing: number;
+  midrange: number;
+  three: number;
+  playmaking: number;
+  handle: number;
+  rebound: number;
+  perimeterDefense: number;
+  interiorDefense: number;
+  stamina: number;
+  iq: number;
+  potential: number;
+};
+
+export type PlayerSeason = {
+  year: number;
+  games: number;
+  minutes: number;
+  points: number;
+  rebounds: number;
+  assists: number;
+  steals: number;
+  blocks: number;
+  turnovers: number;
+  fieldGoalsMade: number;
+  fieldGoalsAttempted: number;
+  threesMade: number;
+  threesAttempted: number;
+  freeThrowsMade: number;
+  freeThrowsAttempted: number;
+};
+
+export type PlayerTendency = {
+  label: string;
+  detail: string;
+};
+
+export type PlayerCard = {
+  id: string;
+  name: string;
+  position: string;
+  classYear: string;
+  teamId: string | null;
+  teamName: string;
+  height: number;
+  weight: number;
+  wingspan: number;
+  hometown: string;
+  state: string;
+  recruitingRank: number | null;
+  stars: number;
+  overall: number;
+  ratings: PlayerRatings;
+  years: PlayerSeason[];
+  tendencies: PlayerTendency[];
+  awards: string[];
+};
+
+export type ScheduleGame = {
+  id: string;
+  dayIndex: number;
+  homeName: string;
+  awayName: string;
+  homeConference: string;
+  awayConference: string;
+  homeScore: number | null;
+  awayScore: number | null;
+  userCoached: boolean;
+  countsInStandings: boolean;
+  homeRank: number | null;
+  awayRank: number | null;
 };
 
 export type FinalGame = {

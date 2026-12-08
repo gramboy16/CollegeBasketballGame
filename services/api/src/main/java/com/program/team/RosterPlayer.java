@@ -1,5 +1,7 @@
 package com.program.team;
 
+import com.program.stats.RosterSeason;
+
 import java.util.UUID;
 
 public record RosterPlayer(
@@ -21,6 +23,15 @@ public record RosterPlayer(
         int potential,
         int minutes,
         int morale,
-        String origin
+        String origin,
+        String hometown,
+        String state,
+        int height,
+        int weight,
+        int wingspan,
+        Integer recruitingRank,
+        RosterSeason season,
+        String chartPosition,
+        Integer chartString
 ) {
 }

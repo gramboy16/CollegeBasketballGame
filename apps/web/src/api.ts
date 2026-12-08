@@ -7,8 +7,12 @@ import type {
   Leader,
   LeaderStat,
   Office,
+  PlayerCard,
   Roster,
+  RotationMatrix,
+  ScheduleGame,
   Schools,
+  SimSpan,
   Standing,
   TeamRoster,
 } from "./types";
@@ -74,7 +78,10 @@ export const api = {
   team: (careerId: string, teamId: string) => request<TeamRoster>(`/api/careers/${careerId}/teams/${teamId}`),
   leaders: (careerId: string, stat: LeaderStat) =>
     request<Leader[]>(`/api/careers/${careerId}/leaders?stat=${stat}`),
+  player: (careerId: string, playerId: string) =>
+    request<PlayerCard>(`/api/careers/${careerId}/players/${playerId}`),
   games: (careerId: string) => request<FinalGame[]>(`/api/careers/${careerId}/games`),
+  schedule: (careerId: string) => request<ScheduleGame[]>(`/api/careers/${careerId}/schedule`),
   game: (careerId: string, gameId: string) => request<GameBox>(`/api/careers/${careerId}/games/${gameId}`),
   create: (coachName: string, focus: Focus, programId: string) =>
     mutate<Office>("/api/careers", "POST", { coachName, focus, programId }),
@@ -82,6 +89,9 @@ export const api = {
     mutate<Office>(`/api/careers/${careerId}/game-plan`, "PUT", { version, ...plan }),
   saveRotation: (careerId: string, version: number, players: { playerId: string; minutes: number }[]) =>
     mutate<Roster>(`/api/careers/${careerId}/rotation`, "PUT", { version, players }),
-  continue: (careerId: string, version: number) =>
-    mutate<Office>(`/api/careers/${careerId}/continue`, "POST", { version }),
+  rotationMatrix: (careerId: string) => request<RotationMatrix>(`/api/careers/${careerId}/rotation-matrix`),
+  saveRotationMatrix: (careerId: string, version: number, matrix: { regulation: string[][]; overtime: string[]; garbage: string[] }) =>
+    mutate<RotationMatrix>(`/api/careers/${careerId}/rotation-matrix`, "PUT", { version, ...matrix }),
+  sim: (careerId: string, version: number, span: SimSpan) =>
+    mutate<Office>(`/api/careers/${careerId}/sim`, "POST", { version, span }),
 };
