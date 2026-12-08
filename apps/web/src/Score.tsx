@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 import { api } from "./api";
 import { formatDay } from "./calendar";
+import { PlayerLink } from "./PlayerCard";
 import type { Office, ScoreLine, ScoreSide } from "./types";
 
 export function Score() {
@@ -101,7 +102,11 @@ function BoxLines({ side }: { side: ScoreSide }) {
 function Line({ player }: { player: ScoreLine }) {
   return (
     <tr className="border-b border-paper-dark">
-      <td className="py-1 pr-3">{player.name}</td>
+      <td className="py-1 pr-3">
+        <PlayerLink id={player.id} className="font-medium underline decoration-brass/40">
+          {player.name}
+        </PlayerLink>
+      </td>
       <td className="px-2 tabular-nums">{player.minutes}</td>
       <td className="px-2 tabular-nums">{player.points}</td>
       <td className="px-2 tabular-nums">{player.rebounds}</td>
