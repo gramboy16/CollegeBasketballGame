@@ -3,6 +3,7 @@ import { NavLink, Navigate, Outlet } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
 import { useAuth } from "./auth";
+import { formatDay } from "./calendar";
 
 export function Shell() {
   const { user, signOut } = useAuth();
@@ -38,6 +39,7 @@ export function Shell() {
             <p className="mt-1 font-sans text-sm text-ink/70">
               {office.conference} · {phaseLabel(office.phase)} {office.seasonYear} · {office.coachName}
             </p>
+            <p className="mt-3 font-display text-2xl text-ink">{formatDay(office.opensOn, office.currentDay, true)}</p>
           </div>
           <button className="font-sans text-sm text-ink/60 underline decoration-brass/50" onClick={signOut}>
             Sign out {user}
@@ -46,7 +48,10 @@ export function Shell() {
         <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-paper-dark pt-4 font-sans">
           <Stat label="Record" value={`${office.wins}–${office.losses}`} />
           <Stat label="Job security" value={String(office.jobSecurity)} />
-          <Stat label="Next" value={office.nextEvent ? office.nextEvent.kind.toLowerCase() : "clear"} />
+          <Stat
+            label="Next"
+            value={office.nextEvent ? formatDay(office.opensOn, office.nextEvent.dayIndex) : "clear"}
+          />
         </dl>
         <p className="mt-3 font-display text-lg text-ink">
           {office.nextEvent?.summary ?? "The calendar is clear."}
@@ -54,12 +59,10 @@ export function Shell() {
       </header>
       <nav className="flex flex-wrap gap-x-6 gap-y-2 border-x border-brass/40 bg-paper-dark px-6 py-3 font-sans text-sm font-semibold">
         <Tab to="/office">Office</Tab>
-        <Tab to="/roster">Roster</Tab>
-        <Tab to="/strategy">Strategy</Tab>
-        <Tab to="/standings">Standings</Tab>
+        <Tab to="/team">Team</Tab>
+        <Tab to="/season">Season</Tab>
+        <Tab to="/calendar">Calendar</Tab>
         <Tab to="/teams">Teams</Tab>
-        <Tab to="/leaders">Leaders</Tab>
-        <Tab to="/scores">Scores</Tab>
       </nav>
       <main className="rounded-b-md border border-t-0 border-brass/40 bg-paper px-6 py-6">
         <Outlet context={office} />

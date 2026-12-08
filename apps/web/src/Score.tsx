@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 import { api } from "./api";
+import { formatDay } from "./calendar";
 import type { Office, ScoreLine, ScoreSide } from "./types";
 
 export function Score() {
@@ -42,7 +43,7 @@ export function Score() {
         </h2>
         <p className="font-sans text-sm text-brass">{note}</p>
       </div>
-      <p className="mt-1 font-sans text-sm text-ink/60">Day {game.dayIndex}</p>
+      <p className="mt-1 font-sans text-sm text-ink/60">{formatDay(office.opensOn, game.dayIndex)}</p>
       {game.highlights.length > 0 && (
         <ul className="mt-4 space-y-2 border-l-2 border-brass pl-4 font-display text-lg">
           {game.highlights.map((line) => (

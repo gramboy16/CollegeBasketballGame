@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useOutletContext } from "react-router-dom";
 import { api } from "./api";
+import { formatDay } from "./calendar";
 import type { FinalGame, Office } from "./types";
 
 export function Scores() {
@@ -34,7 +35,9 @@ export function Scores() {
         <div className="mt-6 space-y-6">
           {days.map((day) => (
             <section key={day.dayIndex}>
-              <h3 className="font-sans text-xs font-semibold uppercase tracking-widest text-brass">Day {day.dayIndex}</h3>
+              <h3 className="font-sans text-xs font-semibold uppercase tracking-widest text-brass">
+                {formatDay(office.opensOn, day.dayIndex)}
+              </h3>
               <ul className="mt-2">
                 {day.games.map((game) => (
                   <li key={game.id}>

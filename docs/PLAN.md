@@ -6,9 +6,9 @@ Working title in the game: **The Program**. The repository is CollegeBasketballG
 
 ## What the player does
 
-You take a head-coaching job at a fictional program. The clock is an event list, and **Continue** jumps to the next one.
+You take a head-coaching job at a fictional program. The clock is the season day. Sim walks it forward by a day, a week, a month, the rest of the year, or to the next game.
 
-1. **Prep.** Set minutes and the team's game plan. On Mondays, spend recruiting actions.
+1. **Prep.** Set the rotation and the team's game plan. The rotation is the depth chart. On Mondays, spend recruiting actions. Prep is not its own event.
 2. **Game day.** Tip off. You get a box score and a short list of highlights.
 3. **The rest of that night.** Other games on the same date are resolved, and the standings move.
 4. **Tournaments.** Conference tournament, then a 64-team national bracket.
@@ -103,7 +103,7 @@ Every game entity is scoped by `careerId`. Identifiers are UUIDs generated in Ja
 
 **Team.** Program id, name, conference, prestige from 1 to 7, NIL budget, a strength rating used by the fast engine, whether the user controls it, and the game plan. The program id is the stable key from the schools file. The name and opening prestige are copied onto the team when the career starts, so a later change to the file leaves this save alone. The plan is pace, shot profile, and defense. It belongs to the team and stays there until someone changes it. Wins and losses are derived from games. Computer teams do not store a 13-player roster. Their strength rating is enough until the user plays them, and their plan starts balanced.
 
-**Season.** Year, phase, and the user's team for that year. Phase is `PRESEASON`, `REGULAR`, `CONFERENCE_TOURNAMENT`, `NATIONAL_TOURNAMENT`, or `OFFSEASON`. The team is stored on the season because a coach can change jobs between years.
+**Season.** Year, the opening date, the day the coach is on, phase, and the user's team for that year. The season opens on the first Tuesday of November. Phase is `PRESEASON`, `REGULAR`, `CONFERENCE_TOURNAMENT`, `NATIONAL_TOURNAMENT`, or `OFFSEASON`. The team is stored on the season because a coach can change jobs between years.
 
 **Player.** Name, position, class year, hometown, state, height, weight, wingspan, recruiting rank, ratings, current team, morale, assigned minutes, and origin. Position is `PG`, `SG`, `SF`, `PF`, or `C`. Class year is `FRESHMAN`, `SOPHOMORE`, `JUNIOR`, or `SENIOR`. Hometown is a real US city. State is the two-letter code. The state is drawn by high-school talent weight, then a city in that state, so listing more cities does not make a state produce more players. Height, weight, and wingspan are inches and pounds. The position sets that range: guards are shorter than centers. Wingspan is the height plus a small offset. Recruiting rank is empty when the player is outside the ranked range. A lower number is a higher rank. Prestige makes a rank more likely, and so does a hometown in a heavy talent state. A player from a state below the baseline is usually unranked, and a top rank from one of those states is rare. Origin is `INITIAL`, `RECRUIT`, or `PORTAL`. Current team is empty after a player leaves, and a departure reason records graduated, turned pro, or entered the portal. Past box scores stay attached to the player.
 
@@ -113,7 +113,7 @@ Every game entity is scoped by `careerId`. Identifiers are UUIDs generated in Ja
 
 **Prospect.** A player who is not on a roster yet. Ratings stay hidden until scouted. Also interest, pitch preferences, scholarship state, and season. A commit creates a Player and spends one of 13 scholarships.
 
-**CalendarEvent.** The ordered clock for a season. Kind is `PREP`, `GAME`, `SLATE`, `TOURNAMENT`, or `OFFSEASON`. Status is `PENDING` or `DONE`. A game event points at its Game.
+**CalendarEvent.** The ordered clock for a season. Kind is `GAME`, `SLATE`, `TOURNAMENT`, or `OFFSEASON`. Status is `PENDING` or `DONE`. A game event points at its Game. The schedule writes `GAME` when the user plays that day and `SLATE` when anyone else plays. It does not write a prep event, and an off day has no event.
 
 ### Value objects
 
@@ -139,22 +139,21 @@ A User has one current Career. The Career has one Coach and many Seasons. The Co
 
 ## How a season is structured
 
-The schedule generator builds the event list when the season starts. Continue resolves exactly one event.
+The schedule generator builds the event list when the season starts. Prep is not an event. One sim command walks from the current day through a target day and bumps the career version once. The spans are a day, a week, a month, the rest of the year, and the next game.
 
 | Event | Player | Server |
 | --- | --- | --- |
-| Prep | Set rotation and the team's game plan. Spend recruiting points if the event is a Monday. | Saves the plan on the team. The next game reads it from there. |
 | Game | Tip off. | Possession sim. Stores the box score, the seed, and highlights. Updates the record. |
-| Slate | Continue | Possession engine for every other game that night. Stores a box line for both teams. Updates standings. |
+| Slate | Included when the clock moves through that night | Possession engine for every other game that night, after the user's game. Stores a box line for both teams. Updates standings. |
 | Conference tournament | Same as a game, if the team is alive | Single elimination. Top two of ten get a bye. |
 | National tournament | Same as a game | 64 teams. Conference champions auto-bid. The rest fill by a rating built from win percentage and opponent win percentage. Four regions. The First Four is left out so the bracket is a clean 64. |
 | Offseason step | Portal, class, job offer | Departures, development, new event list for the next year. |
 
-Slice 2 uses the Lakes Conference plus eight non-conference opponents that exist only as team rows. A full season for one team is 1 exhibition (does not count), 8 non-conference games, and 18 conference games (home and home). Game nights cluster on a Tuesday/Saturday cadence, stored as a season day index.
+Slice 2 uses the Lakes Conference plus eight non-conference opponents that exist only as team rows. A full season for one team is 1 exhibition (does not count), 8 non-conference games, and 18 conference games (home and home). The season opens on the first Tuesday of November of its year. Day index is the number of days after opening day. Games in a round are spread across the week, and the user's games prefer Tuesday and Saturday. The exhibition shares opening day.
 
 ### Coaching levers
 
-Minutes must sum to 200 (five players times 40 minutes). The editor enforces the sum.
+The coach sets the rotation as a matrix. Regulation is 20 segments of 2 minutes, and each segment is five players. A full matrix is 200 minutes, and a player can be checked into at most 40. Overtime is one lineup of five, used for each 5-minute extra period when regulation ends tied, up to four overtimes. Garbage is one lineup of five, used once a team leads or trails by 20 or more inside the last 8 minutes. The user's possessions use only the five on the floor. The opponent still uses a minutes-weighted rotation. The order of those five is the floor position for that block, from point guard through center. Shot share among the five still uses listed position. The roster minute column is the regulation plan. The box score is the minutes actually on the floor.
 
 Stamina maps to a comfort threshold: `20 + stamina / 5` minutes. At stamina 50 that is 30 minutes. At 80 it is 36. Assigned minutes above the threshold scale effectiveness down, linearly, to 0.85 at eight minutes over.
 
@@ -306,7 +305,7 @@ Inside `services/api`:
 
 - `com.program.sim` — the engines, `Balance`, ratings, and the game plan. No Spring.
 - `com.program.user` — the account.
-- `com.program.career` — the save, who owns it, opening a career, and the career summary. The summary is the payload behind the Office screen: record, job security, next event, and last result.
+- `com.program.career` — the save, who owns it, opening a career, and the career summary. The summary is the payload behind the Office screen: record, job security, opening date, current day, next event, and last result.
 - `com.program.coach` — the coach and the permanent focus. A handler is the only class that reads or writes an entity's table. `CareerCreator` and `SeasonInstantiator` call handlers.
 - `com.program.job` — employment at one team.
 - `com.program.conference` — a conference inside one career.
@@ -321,22 +320,21 @@ Inside `services/api`:
 
 ### Client screens, in the order they appear
 
-The career layout keeps the coach, the record, and the next event on screen. Tabs swap the body.
+The career layout keeps the coach, the current date, the record, and the next event on screen. Tabs swap the body. The date stays in the header on every career page.
 
 1. Sign in. That creates the account.
 2. Career home: the current career, or a button to create one.
 3. New career: name, focus, team.
-4. Office: next event, record, job security, last result. `GET /api/careers/:id`
-5. Roster and rotation. `GET /api/careers/:id/roster`
-6. Game plan, from the office when the next event is prep.
-7. Box score and highlights, from the office after a game.
-8. Standings. `GET /api/careers/:id/standings`
-9. Leaders. `GET /api/careers/:id/leaders?stat=pts`
-10. Recruiting board. `GET /api/careers/:id/recruiting`
-11. Bracket (slice 5).
-12. Career history (slice 6).
+4. Office: record, job security, last result. `GET /api/careers/:id`
+5. Team: Roster, Rotation, and Strategy. The roster is a read-only sheet with Bio, Ratings, and Stats views. Clicking a column sorts that view. Stats are per game for the current season's counting games. Exhibition is excluded. Assigned minutes are shown, not edited. `GET /api/careers/:id/roster`
+6. Season: Standings, Leaders, Scores, and later an AP poll. `GET /api/careers/:id/standings`. `GET /api/careers/:id/leaders?stat=pts`
+7. Calendar: the clock, with sim day, week, month, year, and next game. The month shows the coach's own games. Opening a day lists every game that day. That list filters to ranked games, or to a conference. Until the poll exists, the top ten teams by counting-game record are ranked. `GET /api/careers/:id/schedule`
+8. Teams: the other programs.
+9. Recruiting board. `GET /api/careers/:id/recruiting`
+10. Bracket (slice 5).
+11. Career history (slice 6).
 
-Empty, loading, and error states are part of each screen. The office explains the next event in a sentence, including when Continue is blocked because prep is unfinished. Leaders and standings explain an empty season before any game counts. TanStack Query keeps a tab the coach already opened, and a successful Continue marks those queries stale.
+Empty, loading, and error states are part of each screen. The header explains the next event in a sentence. Leaders and standings explain an empty season before any game counts. TanStack Query keeps a tab the coach already opened, and a successful sim marks those queries stale.
 
 ## Save model
 
@@ -350,8 +348,8 @@ PostgreSQL is the source of truth. Tables follow the domain.
 | `jobs` | Coach, team, start season, end season, security |
 | `conferences` | Name, per career |
 | `teams` | Program id, name, prestige, NIL budget, strength rating, user-controlled flag |
-| `seasons` | Year, phase, the user's team that year |
-| `players` | Identity, hometown and state, size, recruiting rank, ratings columns, class year, current team, minutes, morale, origin |
+| `seasons` | Year, opening date, current day, phase, the user's team that year |
+| `players` | Identity, hometown and state, size, recruiting rank, ratings columns, class year, current team, minutes, `chart_position`, `chart_string`, morale, origin |
 | `games` | Schedule and final score, seed, engine, plan, highlights, whether it counts |
 | `player_game_stats` | One box line per player per user-coached game |
 | `events` | Ordered calendar |
@@ -369,15 +367,25 @@ PostgreSQL is the source of truth. Tables follow the domain.
 
 Indexes: `games (career_id, season_id, day_index)`, `player_game_stats (player_id)`, `players (career_id, team_id)`, `events (season_id, seq)`.
 
-### A Continue transaction
+### A sim transaction
 
-`CareerService.continueCareer` is `@Transactional` and does three things:
+`CalendarAdvancer` runs inside one `CommandRunner.once` transaction. The command name is `sim`.
 
-1. Insert the `commands` row. A unique conflict means this key already ran; return the stored body.
-2. `UPDATE careers SET version = version + 1 WHERE id = ? AND version = ?`. Zero rows is a 409.
-3. Insert the game, the stat lines, and the event update.
+1. Insert the `commands` row. A unique conflict means this key already ran; return the stored office.
+2. `UPDATE careers SET version = version + 1 WHERE id = ? AND version = ?`. Zero rows is a 409. This happens once for the whole span, not once per day.
+3. Walk each day from the current day through the target, inclusive. Pending events on that day resolve in order: prep (old saves only; the event is marked done), then the user's game, then the slate. The season's current day then becomes the next day.
 
-A second click with the same `Idempotency-Key` does not play the game again. A stale version asks the client to refetch.
+A second click with the same `Idempotency-Key` returns the stored office and does not play again. A stale version asks the client to refetch.
+
+Today is `season.currentDay`. The calendar date is `opensOn` plus that many days.
+
+- **DAY.** The target is today. An off day still moves the current day forward by one.
+- **WEEK.** The target is today plus six, seven days including today. The current day ends seven days ahead.
+- **MONTH.** The target is the last calendar day of the month that contains today, including today. The current day ends on the first day of the next month.
+- **YEAR.** The target is the last day index that has a game or an event this season. If nothing is left, the current day stays where it is. After that last day is played, the current day moves one past it.
+- **NEXT_GAME.** Find the user's next unplayed game on or after today. Resolve every day before that day, leave the current day on the game's day, and do not play that day's events. If today is already that day, or the user has no upcoming game, the calendar does not move.
+
+The user's game is played before the rest of that night.
 
 Ownership is `careers.user_id = sub` from the JWT. Another account gets 404.
 
@@ -405,18 +413,21 @@ All routes are under `/api`. Mutations require `Idempotency-Key`.
 | POST | `/api/careers` | Create coach, team, roster, schedule. |
 | GET | `/api/careers/current` | The caller's career, or an empty state. |
 | GET | `/api/careers/:id` | Office payload. 404 if the `sub` does not own it. |
-| GET | `/api/careers/:id/roster` | Roster tab. |
-| GET | `/api/careers/:id/standings` | Standings tab. |
-| GET | `/api/careers/:id/leaders` | Leaders tab. `stat` selects the column. |
+| GET | `/api/careers/:id/roster` | Team roster, including each player's chart position and string. |
+| GET | `/api/careers/:id/standings` | Season standings. |
+| GET | `/api/careers/:id/schedule` | Every game, played or not. Includes each team's conference and rank. |
+| GET | `/api/careers/:id/leaders` | Season leaders. `stat` selects the order. Each row is the full counting line. |
 | GET | `/api/careers/:id/recruiting` | Recruiting board, ordered by interest. |
-| PUT | `/api/careers/:id/rotation` | Minutes. Rejected unless they sum to 200. |
+| GET | `/api/careers/:id/rotation-matrix` | Regulation segments, overtime lineup, and garbage lineup. |
+| PUT | `/api/careers/:id/rotation-matrix` | Rotation save. Each segment is five players. Minutes are derived from the regulation checks. |
+| PUT | `/api/careers/:id/rotation` | Still exists. Rejected unless the minutes sum to 200. The product editor is the depth chart. |
 | PUT | `/api/careers/:id/game-plan` | Plan for the next game. |
-| POST | `/api/careers/:id/continue` | Resolve the next event. |
+| POST | `/api/careers/:id/sim` | Advance the clock. Body is `version` and a span: `DAY`, `WEEK`, `MONTH`, `YEAR`, or `NEXT_GAME`. |
 | POST | `/api/careers/:id/recruiting` | One recruiting or portal action. |
 
-Continue is the only clock. The client cannot simulate an old game a second time, and it cannot skip ahead. If the next event is a game and prep is open, the response is 400 with code `needs_prep`.
+The five spans are the clock. The client cannot simulate an old game a second time. Next game stops before tip-off.
 
-The office payload is a view the service assembles from a few queries. The client writes back `id` and `version`.
+The office payload is a view the service assembles from a few queries. It includes the season's opening date and the current day. The client writes back `id` and `version`.
 
 ## Build order
 
@@ -430,13 +441,13 @@ Done when a deployed URL loads, a signed-in browser can call health, and the buc
 
 ### 1 — Exhibition
 
-Domain types, seeded RNG, possession engine, Lakes Conference generator, create-career, get-career, one exhibition through Continue.
+Domain types, seeded RNG, possession engine, Lakes Conference generator, create-career, get-career, one exhibition through sim.
 
 Done when a refresh shows the same box score, and the JUnit seed test matches that score.
 
 ### 2 — Season
 
-Full event list, possession engine for every game including the slate, standings, Continue across a year. The eight opponents live in the schools file and are not on the new-career list. Every team is stocked at career start.
+Full event list, possession engine for every game including the slate, standings, sim across a year. The eight opponents live in the schools file and are not on the new-career list. Every team is stocked at career start.
 
 Done when a conference season can be finished from the UI and the win total matches the stored games.
 
@@ -468,7 +479,7 @@ Done when someone who did not write the game can finish a season from the office
 
 - One seed always yields the same box score.
 - Across seeds 1–200, a team 15 rating points better wins at least 150 neutral-site games.
-- Two Continues with one idempotency key create one game.
+- Two sims with one idempotency key create one game.
 - A different `sub` gets 404 for a career it does not own.
 - Minutes that do not sum to 200 are rejected.
 
@@ -505,6 +516,7 @@ These fit the same architecture when the season loop is already fun:
 - A paced live watch of a game. That is the first feature that wants a DynamoDB connection table.
 - A shared recruiting world, where DynamoDB holds the commit lock and Postgres keeps the signing.
 - A real domain name.
+- A visual overhaul of the screens. The current style is a placeholder. It comes after the main game components, and it is separate from slice 6.
 - Template headlines with more variety, still deterministic.
 
 ## First implementation step

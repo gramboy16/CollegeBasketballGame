@@ -16,7 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -55,6 +57,62 @@ public class ScoresReader {
                         game.countsInStandings
                 ))
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ScheduleGame> schedule(String sub, UUID careerId) {
+        careers.requireOwned(sub, careerId);
+        List<GameEntity> listed = games.findByCareer_IdOrderByDayIndexAscIdAsc(careerId);
+        Map<UUID, Integer> ranks = ScheduleRanks.of(records(listed));
+        return listed.stream().map(game -> scheduled(game, ranks)).toList();
+    }
+
+    private List<ScheduleRanks.Record> records(List<GameEntity> listed) {
+        Map<UUID, int[]> totals = new HashMap<>();
+        Map<UUID, String> names = new HashMap<>();
+        for (GameEntity game : listed) {
+            names.putIfAbsent(game.homeTeam.id, game.homeTeam.name);
+            names.putIfAbsent(game.awayTeam.id, game.awayTeam.name);
+            totals.putIfAbsent(game.homeTeam.id, new int[2]);
+            totals.putIfAbsent(game.awayTeam.id, new int[2]);
+            if (!game.countsInStandings || game.homeScore == null || game.awayScore == null) {
+                continue;
+            }
+            if (game.homeScore > game.awayScore) {
+                totals.get(game.homeTeam.id)[0]++;
+                totals.get(game.awayTeam.id)[1]++;
+            } else if (game.awayScore > game.homeScore) {
+                totals.get(game.awayTeam.id)[0]++;
+                totals.get(game.homeTeam.id)[1]++;
+            }
+        }
+        List<ScheduleRanks.Record> records = new ArrayList<>();
+        for (Map.Entry<UUID, int[]> entry : totals.entrySet()) {
+            records.add(new ScheduleRanks.Record(
+                    entry.getKey(),
+                    names.get(entry.getKey()),
+                    entry.getValue()[0],
+                    entry.getValue()[1]
+            ));
+        }
+        return records;
+    }
+
+    private ScheduleGame scheduled(GameEntity game, Map<UUID, Integer> ranks) {
+        return new ScheduleGame(
+                game.id,
+                game.dayIndex,
+                game.homeTeam.name,
+                game.awayTeam.name,
+                game.homeTeam.conference.name,
+                game.awayTeam.conference.name,
+                game.homeScore,
+                game.awayScore,
+                game.userCoached,
+                game.countsInStandings,
+                ranks.get(game.homeTeam.id),
+                ranks.get(game.awayTeam.id)
+        );
     }
 
     @Transactional(readOnly = true)
