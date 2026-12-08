@@ -69,8 +69,8 @@ public class ConferenceInstantiator {
                     Balance.nilBudget(source.prestige()),
                     Balance.ratingCenter(source.prestige()),
                     source.id().equals(programId),
-                    openingPlan.pace().name(),
-                    openingPlan.shotProfile().name(),
+                    openingPlan.pace(),
+                    openingPlan.shotDiet(),
                     openingPlan.defense().name()
             ));
         }

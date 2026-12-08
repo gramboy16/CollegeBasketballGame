@@ -52,8 +52,8 @@ class PossessionEngineTest {
         int threesWithRim = 0;
         int threesWithThree = 0;
         for (int seed = 1; seed <= 80; seed++) {
-            threesWithRim += threes(engine.play(withPlan(roster, new GamePlan(Pace.NEUTRAL, ShotProfile.RIM, Defense.DROP)), opponent, seed), "home");
-            threesWithThree += threes(engine.play(withPlan(roster, new GamePlan(Pace.NEUTRAL, ShotProfile.THREE, Defense.DROP)), opponent, seed), "home");
+            threesWithRim += threes(engine.play(withPlan(roster, new GamePlan(5, 1, Defense.DROP)), opponent, seed), "home");
+            threesWithThree += threes(engine.play(withPlan(roster, new GamePlan(5, 10, Defense.DROP)), opponent, seed), "home");
         }
         assertTrue(threesWithThree > threesWithRim, "three plan " + threesWithThree + " rim plan " + threesWithRim);
     }
@@ -77,6 +77,46 @@ class PossessionEngineTest {
             assertEquals(0, line.points(), line.playerId());
             assertEquals(0, line.minutes(), line.playerId());
         }
+    }
+
+    @Test
+    void sliderAnchorsMatchThePresets() {
+        assertEquals(Balance.PACE_SLOW, Balance.paceFactor(1), 0.0);
+        assertEquals(1.0, Balance.paceFactor(5), 0.0);
+        assertEquals(Balance.PACE_FAST, Balance.paceFactor(10), 0.0);
+        assertEquals(Balance.RIM_RIM, Balance.planWeights(1)[0], 0.0);
+        assertEquals(Balance.RIM_MID, Balance.planWeights(1)[1], 0.0);
+        assertEquals(Balance.RIM_THREE, Balance.planWeights(1)[2], 0.0);
+        assertEquals(Balance.BALANCED_RIM, Balance.planWeights(5)[0], 0.0);
+        assertEquals(Balance.BALANCED_MID, Balance.planWeights(5)[1], 0.0);
+        assertEquals(Balance.BALANCED_THREE, Balance.planWeights(5)[2], 0.0);
+        assertEquals(Balance.THREE_RIM, Balance.planWeights(10)[0], 0.0);
+        assertEquals(Balance.THREE_MID, Balance.planWeights(10)[1], 0.0);
+        assertEquals(Balance.THREE_THREE, Balance.planWeights(10)[2], 0.0);
+        for (int diet = 1; diet <= 10; diet++) {
+            if (diet == 5) {
+                continue;
+            }
+            assertTrue(Balance.planWeights(diet)[1] < Balance.BALANCED_MID, "midrange at " + diet);
+        }
+        assertTrue(Balance.CHEMISTRY_CAP < Balance.RATING_GAP);
+    }
+
+    @Test
+    void scriptedPairsRecordOnlyMinutesActuallyShared() {
+        SimTeam home = even("home", "Home", 65, GamePlan.balanced());
+        List<String> withFirst = List.of("home-0", "home-2", "home-3", "home-4", "home-5");
+        List<String> withSecond = List.of("home-1", "home-2", "home-3", "home-4", "home-5");
+        List<List<String>> regulation = new ArrayList<>();
+        for (int segment = 0; segment < FloorPlan.SEGMENTS; segment++) {
+            regulation.add(segment % 2 == 0 ? withFirst : withSecond);
+        }
+        FloorPlan plan = new FloorPlan(regulation, withFirst, withFirst);
+        SimTeam scripted = new SimTeam(home.id(), home.name(), home.players(), home.plan(), false, plan, home.sharedMinutes());
+        GameResult result = engine.play(scripted, even("away", "Away", 65, GamePlan.balanced()), 4L);
+        assertEquals(0, result.homeTogether().getOrDefault(SharedMinutes.key("home-0", "home-1"), 0));
+        assertTrue(result.homeTogether().get(SharedMinutes.key("home-2", "home-3")) >= Balance.GAME_SECONDS);
+        assertTrue(result.awayTogether().isEmpty());
     }
 
     @Test
@@ -139,7 +179,7 @@ class PossessionEngineTest {
     }
 
     private static SimTeam withPlan(SimTeam team, GamePlan plan) {
-        return new SimTeam(team.id(), team.name(), team.players(), plan, team.tactician(), team.floorPlan());
+        return new SimTeam(team.id(), team.name(), team.players(), plan, team.tactician(), team.floorPlan(), team.sharedMinutes());
     }
 
     private static SimTeam starred(String id, String name, int starStamina) {

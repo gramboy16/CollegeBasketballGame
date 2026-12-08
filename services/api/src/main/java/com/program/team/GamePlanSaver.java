@@ -65,8 +65,8 @@ public class GamePlanSaver {
     private void writePlan(CareerEntity career, GamePlanRequest request) {
         teamHandler.savePlan(
                 career.currentSeason.userTeam,
-                request.pace().name(),
-                request.shotProfile().name(),
+                request.pace(),
+                request.shotDiet(),
                 request.defense().name()
         );
     }

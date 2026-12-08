@@ -9,6 +9,7 @@ public record Roster(
         String teamName,
         int minutesAssigned,
         int minutesRequired,
-        List<RosterPlayer> players
+        List<RosterPlayer> players,
+        List<SharedMinutesRow> pairs
 ) {
 }

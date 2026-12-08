@@ -46,10 +46,10 @@ public class TeamEntity {
     public boolean userControlled;
 
     @Column(nullable = false)
-    public String pace;
+    public int pace;
 
-    @Column(name = "shot_profile", nullable = false)
-    public String shotProfile;
+    @Column(name = "shot_diet", nullable = false)
+    public int shotDiet;
 
     @Column(nullable = false)
     public String defense;

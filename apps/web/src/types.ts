@@ -1,12 +1,10 @@
 export type Focus = "RECRUITER" | "TACTICIAN" | "DEVELOPER";
 export type SimSpan = "DAY" | "WEEK" | "MONTH" | "YEAR" | "NEXT_GAME";
-export type Pace = "SLOW" | "NEUTRAL" | "FAST";
-export type ShotProfile = "RIM" | "BALANCED" | "THREE";
 export type Defense = "DROP" | "PRESSURE";
 
 export type GamePlan = {
-  pace: Pace;
-  shotProfile: ShotProfile;
+  pace: number;
+  shotDiet: number;
   defense: Defense;
 };
 
@@ -136,6 +134,12 @@ export type RosterPlayer = {
   chartString?: ChartString | null;
 };
 
+export type SharedPair = {
+  playerLow: string;
+  playerHigh: string;
+  minutes: number;
+};
+
 export type Roster = {
   careerId: string;
   version: number;
@@ -143,6 +147,7 @@ export type Roster = {
   minutesAssigned: number;
   minutesRequired: number;
   players: RosterPlayer[];
+  pairs: SharedPair[];
 };
 
 export type School = {

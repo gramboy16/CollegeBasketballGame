@@ -14,6 +14,7 @@ import com.program.sim.GameResult;
 import com.program.sim.PossessionEngine;
 import com.program.sim.FloorPlan;
 import com.program.sim.SimTeam;
+import com.program.team.PairMinutesHandler;
 import com.program.team.RotationHandler;
 import com.program.team.TeamEntity;
 import org.springframework.stereotype.Service;
@@ -32,6 +33,8 @@ public class GameRunner {
     private final GameHandler gameHandler;
     private final PlacesReader places;
     private final RotationHandler rotationHandler;
+    private final PairMinutesHandler pairMinutesHandler;
+    private final PairMinutesRecord pairMinutesRecord;
     private final ObjectMapper mapper;
     private final PossessionEngine engine = new PossessionEngine();
 
@@ -41,6 +44,8 @@ public class GameRunner {
             GameHandler gameHandler,
             PlacesReader places,
             RotationHandler rotationHandler,
+            PairMinutesHandler pairMinutesHandler,
+            PairMinutesRecord pairMinutesRecord,
             ObjectMapper mapper
     ) {
         this.playerHandler = playerHandler;
@@ -48,6 +53,8 @@ public class GameRunner {
         this.gameHandler = gameHandler;
         this.places = places;
         this.rotationHandler = rotationHandler;
+        this.pairMinutesHandler = pairMinutesHandler;
+        this.pairMinutesRecord = pairMinutesRecord;
         this.mapper = mapper;
     }
 
@@ -59,8 +66,20 @@ public class GameRunner {
         var coach = coachHandler.requireByCareer(career.id);
         boolean tactician = "TACTICIAN".equals(coach.focus);
         UUID userTeamId = season.userTeam.id;
-        SimTeam home = lineup(homeTeam, homeRoster, tactician && homeTeam.id.equals(userTeamId), homeTeam.id.equals(userTeamId));
-        SimTeam away = lineup(awayTeam, awayRoster, tactician && awayTeam.id.equals(userTeamId), awayTeam.id.equals(userTeamId));
+        SimTeam home = lineup(
+                homeTeam,
+                homeRoster,
+                tactician && homeTeam.id.equals(userTeamId),
+                homeTeam.id.equals(userTeamId),
+                pairMinutesHandler.among(season.id, ids(homeRoster))
+        );
+        SimTeam away = lineup(
+                awayTeam,
+                awayRoster,
+                tactician && awayTeam.id.equals(userTeamId),
+                awayTeam.id.equals(userTeamId),
+                pairMinutesHandler.among(season.id, ids(awayRoster))
+        );
         GameResult result = engine.play(home, away, game.seed);
 
         Map<String, PlayerEntity> byId = new HashMap<>();
@@ -87,14 +106,23 @@ public class GameRunner {
         String highlights = game.userCoached ? json(result.highlights()) : null;
         String opponentBox = generated.isEmpty() ? null : json(generated);
         gameHandler.record(game, result.homeScore(), result.awayScore(), "POSSESSION", highlights, opponentBox);
+        pairMinutesRecord.record(season, result, home, away);
     }
 
-    private SimTeam lineup(TeamEntity team, List<PlayerEntity> roster, boolean tactician, boolean scripted) {
+    private SimTeam lineup(TeamEntity team, List<PlayerEntity> roster, boolean tactician, boolean scripted, Map<String, Integer> shared) {
         if (roster.isEmpty()) {
             return LineupBuilder.opponent(team, places.builtIn());
         }
         FloorPlan floorPlan = scripted ? rotationHandler.ensure(team, roster) : null;
-        return LineupBuilder.fromPlayers(team, roster, LineupBuilder.planOf(team), tactician, floorPlan);
+        return LineupBuilder.fromPlayers(team, roster, LineupBuilder.planOf(team), tactician, floorPlan, shared);
+    }
+
+    private static List<UUID> ids(List<PlayerEntity> roster) {
+        List<UUID> ids = new ArrayList<>();
+        for (PlayerEntity player : roster) {
+            ids.add(player.id);
+        }
+        return ids;
     }
 
     private PlayerGameStatsEntity statLine(CareerEntity career, GameEntity game, PlayerEntity player, BoxLine line) {

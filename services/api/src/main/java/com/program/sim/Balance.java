@@ -122,6 +122,18 @@ public final class Balance {
     public static final int RATING_GAP_WINS = 150;
 
     /**
+     * Rating points of chemistry at the high end, on one end of the floor.
+     * Two signals share it. The whole cap stays under {@link #RATING_GAP}.
+     */
+    public static final double CHEMISTRY_CAP = 6.0;
+
+    /** Shared minutes that fill the minutes signal for one pair. */
+    public static final int CHEMISTRY_MINUTES_FULL = 800;
+
+    /** Added to the steal chance per chemistry rating point. A full boost is a few points, not a new habit. */
+    public static final double CHEMISTRY_STEAL_PER_POINT = 0.005;
+
+    /**
      * Wingspan is height plus an offset in this range, in inches.
      * The offset is small, and it leans long, because a player is usually a little longer than he is tall.
      */
@@ -177,20 +189,45 @@ public final class Balance {
         return prestige * NIL_PER_PRESTIGE;
     }
 
-    public static double paceFactor(Pace pace) {
-        return switch (pace) {
-            case SLOW -> PACE_SLOW;
-            case NEUTRAL -> PACE_NEUTRAL;
-            case FAST -> PACE_FAST;
-        };
+    public static double paceFactor(int pace) {
+        requireSlider(pace);
+        if (pace == 5) {
+            return PACE_NEUTRAL;
+        }
+        if (pace < 5) {
+            return PACE_SLOW + (PACE_NEUTRAL - PACE_SLOW) * (pace - 1) / 4.0;
+        }
+        return PACE_NEUTRAL + (PACE_FAST - PACE_NEUTRAL) * (pace - 5) / 5.0;
     }
 
-    public static double[] planWeights(ShotProfile profile) {
-        return switch (profile) {
-            case RIM -> new double[]{RIM_RIM, RIM_MID, RIM_THREE};
-            case BALANCED -> new double[]{BALANCED_RIM, BALANCED_MID, BALANCED_THREE};
-            case THREE -> new double[]{THREE_RIM, THREE_MID, THREE_THREE};
-        };
+    /** Rim, midrange, three. Diet 5 is the balanced mix, and midrange is highest there. */
+    public static double[] planWeights(int diet) {
+        requireSlider(diet);
+        if (diet == 1) {
+            return new double[]{RIM_RIM, RIM_MID, RIM_THREE};
+        }
+        if (diet == 5) {
+            return new double[]{BALANCED_RIM, BALANCED_MID, BALANCED_THREE};
+        }
+        if (diet == 10) {
+            return new double[]{THREE_RIM, THREE_MID, THREE_THREE};
+        }
+        if (diet < 5) {
+            double t = (diet - 1) / 4.0;
+            return new double[]{lerp(RIM_RIM, BALANCED_RIM, t), lerp(RIM_MID, BALANCED_MID, t), lerp(RIM_THREE, BALANCED_THREE, t)};
+        }
+        double t = (diet - 5) / 5.0;
+        return new double[]{lerp(BALANCED_RIM, THREE_RIM, t), lerp(BALANCED_MID, THREE_MID, t), lerp(BALANCED_THREE, THREE_THREE, t)};
+    }
+
+    private static double lerp(double from, double to, double t) {
+        return from + (to - from) * t;
+    }
+
+    private static void requireSlider(int value) {
+        if (value < 1 || value > 10) {
+            throw new IllegalArgumentException("slider is 1 to 10");
+        }
     }
 
     public static double roleWeight(Position position) {

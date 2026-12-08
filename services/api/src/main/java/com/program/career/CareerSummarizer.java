@@ -88,7 +88,7 @@ public class CareerSummarizer {
                 season.phase,
                 season.opensOn,
                 season.currentDay,
-                new GamePlanView(userTeam.pace, userTeam.shotProfile, userTeam.defense),
+                new GamePlanView(userTeam.pace, userTeam.shotDiet, userTeam.defense),
                 pending == null ? null : nextEvent(pending, userTeam, season.opensOn),
                 last == null ? null : lastResult(last, userTeam)
         );

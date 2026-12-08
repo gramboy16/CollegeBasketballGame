@@ -2,19 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useOutletContext } from "react-router-dom";
 import { ApiError, api } from "./api";
-import type { Defense, GamePlan, Office as OfficeView, Pace, ShotProfile } from "./types";
-
-const PACES: { id: Pace; label: string }[] = [
-  { id: "SLOW", label: "Slow" },
-  { id: "NEUTRAL", label: "Neutral" },
-  { id: "FAST", label: "Fast" },
-];
-
-const SHOTS: { id: ShotProfile; label: string }[] = [
-  { id: "RIM", label: "Rim" },
-  { id: "BALANCED", label: "Balanced" },
-  { id: "THREE", label: "Threes" },
-];
+import type { Defense, GamePlan, Office as OfficeView } from "./types";
 
 const DEFENSES: { id: Defense; label: string }[] = [
   { id: "DROP", label: "Drop" },
@@ -26,8 +14,8 @@ export function Strategy() {
   const queryClient = useQueryClient();
   const career = useQuery({ queryKey: ["current"], queryFn: api.current });
   const office = career.data?.career ?? seeded;
-  const [pace, setPace] = useState<Pace>(office.gamePlan?.pace ?? "NEUTRAL");
-  const [shotProfile, setShotProfile] = useState<ShotProfile>(office.gamePlan?.shotProfile ?? "BALANCED");
+  const [pace, setPace] = useState(office.gamePlan?.pace ?? 5);
+  const [shotDiet, setShotDiet] = useState(office.gamePlan?.shotDiet ?? 5);
   const [defense, setDefense] = useState<Defense>(office.gamePlan?.defense ?? "DROP");
 
   useEffect(() => {
@@ -35,14 +23,13 @@ export function Strategy() {
       return;
     }
     setPace(office.gamePlan.pace);
-    setShotProfile(office.gamePlan.shotProfile);
+    setShotDiet(office.gamePlan.shotDiet);
     setDefense(office.gamePlan.defense);
   }, [office.gamePlan]);
 
-  const plan: GamePlan = { pace, shotProfile, defense };
+  const plan: GamePlan = { pace, shotDiet, defense };
   const saved = office.gamePlan;
-  const dirty =
-    !saved || saved.pace !== pace || saved.shotProfile !== shotProfile || saved.defense !== defense;
+  const dirty = !saved || saved.pace !== pace || saved.shotDiet !== shotDiet || saved.defense !== defense;
 
   const savePlan = useMutation({
     mutationFn: () => api.savePlan(office.id, office.version, plan),
@@ -61,8 +48,8 @@ export function Strategy() {
           : " The plan is 70% of the shot mix. The roster supplies the rest."}
       </p>
       <div className="mt-4 grid gap-4 md:grid-cols-3">
-        <Choice label="Pace" options={PACES} value={pace} onChange={setPace} />
-        <Choice label="Shots" options={SHOTS} value={shotProfile} onChange={setShotProfile} />
+        <Slider label="Pace" value={pace} onChange={setPace} />
+        <Slider label="Shots" value={shotDiet} onChange={setShotDiet} />
         <Choice label="Defense" options={DEFENSES} value={defense} onChange={setDefense} />
       </div>
       <button className="btn mt-5" disabled={!dirty || savePlan.isPending} onClick={() => savePlan.mutate()}>
@@ -74,6 +61,25 @@ export function Strategy() {
         </p>
       )}
     </div>
+  );
+}
+
+function Slider({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
+  return (
+    <label className="block border border-brass/40 bg-paper px-3 py-3">
+      <span className="font-sans text-xs font-semibold uppercase tracking-widest text-brass">{label}</span>
+      <span className="ml-2 font-sans text-sm tabular-nums text-ink">{value}</span>
+      <input
+        className="mt-3 w-full accent-brass"
+        type="range"
+        min={1}
+        max={10}
+        step={1}
+        value={value}
+        aria-label={label}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
+    </label>
   );
 }
 

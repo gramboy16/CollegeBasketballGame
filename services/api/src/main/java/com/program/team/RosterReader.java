@@ -22,11 +22,13 @@ public class RosterReader {
     private final CareerHandler careerHandler;
     private final PlayerHandler playerHandler;
     private final RosterSeasonReader rosterSeasonReader;
+    private final PairMinutesHandler pairMinutesHandler;
 
-    public RosterReader(CareerHandler careerHandler, PlayerHandler playerHandler, RosterSeasonReader rosterSeasonReader) {
+    public RosterReader(CareerHandler careerHandler, PlayerHandler playerHandler, RosterSeasonReader rosterSeasonReader, PairMinutesHandler pairMinutesHandler) {
         this.careerHandler = careerHandler;
         this.playerHandler = playerHandler;
         this.rosterSeasonReader = rosterSeasonReader;
+        this.pairMinutesHandler = pairMinutesHandler;
     }
 
     @Transactional(readOnly = true)
@@ -45,7 +47,8 @@ public class RosterReader {
                 userTeam.name,
                 assigned,
                 Balance.MINUTES_TOTAL,
-                roster.stream().map(player -> player(player, seasons.getOrDefault(player.id, RosterSeason.NONE))).toList()
+                roster.stream().map(player -> player(player, seasons.getOrDefault(player.id, RosterSeason.NONE))).toList(),
+                pairMinutesHandler.shared(career.currentSeason.id, roster.stream().map(player -> player.id).toList())
         );
     }
 

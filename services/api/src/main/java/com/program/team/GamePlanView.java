@@ -1,4 +1,4 @@
 package com.program.team;
 
-public record GamePlanView(String pace, String shotProfile, String defense) {
+public record GamePlanView(int pace, int shotDiet, String defense) {
 }

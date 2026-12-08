@@ -25,8 +25,8 @@ public class TeamHandler {
             int nilBudget,
             int strengthRating,
             boolean userControlled,
-            String pace,
-            String shotProfile,
+            int pace,
+            int shotDiet,
             String defense
     ) {
         TeamEntity team = new TeamEntity();
@@ -40,15 +40,15 @@ public class TeamHandler {
         team.strengthRating = strengthRating;
         team.userControlled = userControlled;
         team.pace = pace;
-        team.shotProfile = shotProfile;
+        team.shotDiet = shotDiet;
         team.defense = defense;
         em.persist(team);
         return team;
     }
 
-    public void savePlan(TeamEntity team, String pace, String shotProfile, String defense) {
+    public void savePlan(TeamEntity team, int pace, int shotDiet, String defense) {
         team.pace = pace;
-        team.shotProfile = shotProfile;
+        team.shotDiet = shotDiet;
         team.defense = defense;
     }
 }

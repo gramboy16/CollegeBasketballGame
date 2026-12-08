@@ -157,19 +157,17 @@ The coach sets the rotation as a matrix. Regulation is 20 segments of 2 minutes,
 
 Stamina maps to a comfort threshold: `20 + stamina / 5` minutes. At stamina 50 that is 30 minutes. At 80 it is 36. Assigned minutes above the threshold scale effectiveness down, linearly, to 0.85 at eight minutes over.
 
-The game plan belongs to the team. It stays in place until it is changed. Starting shot weights, before the roster pulls on them:
+The game plan belongs to the team. It stays in place until it is changed. Pace and shot diet are sliders from 1 to 10. Defense is pressure or drop.
 
-| Plan | Rim | Mid | Three |
-| --- | --- | --- | --- |
-| Rim | 0.62 | 0.18 | 0.20 |
-| Balanced | 0.42 | 0.22 | 0.36 |
-| Three | 0.28 | 0.12 | 0.60 |
+Pace 1 uses a 0.90 factor, pace 5 is 1.00, and pace 10 is 1.12. Values between those anchors sit on a straight line. Both teams share the average, so a game has one tempo.
 
-The sim blends 70% of the plan with 30% of what the roster is good at. A three-point plan on a roster that cannot shoot still hoists more threes, and it misses them. That is the coaching trade.
+Shot diet sets the rim, midrange, and three weights before the roster pulls on them. Diet 1 is 0.62 / 0.18 / 0.20. Diet 5 is 0.42 / 0.22 / 0.36. Diet 10 is 0.28 / 0.12 / 0.60. The weights run in a straight line from 1 to 5 and from 5 to 10, and midrange peaks at 5.
 
-Pace factors on possession count: slow 0.9, neutral 1, fast 1.12. Both teams share the average, so a game has one tempo.
+The sim blends 70% of the plan with 30% of what the roster is good at. A diet of threes on a roster that cannot shoot still hoists more threes, and it misses them. That is the coaching trade.
 
 Defense `PRESSURE` raises turnovers and free throws. `DROP` lowers both.
+
+Chemistry is a smaller two-way boost for players who have been together. Years in the program come from the class year: freshman 1, sophomore 2, junior 3, senior 4. Two players overlap by the shorter year. A recruit or a portal arrival counts as 1 year, even when the class year says senior, and starts with no shared minutes. Minutes shared on the floor this season are the second signal, stored per pair, and the two signals add together. The five on a scripted segment use that group's number. A team without a floor plan, including both teams in a slate game, uses one number weighted by planned minutes. Low chemistry adds nothing. High chemistry lifts make chance a little and trims turnovers a little, and it raises the five's perimeter and interior defense before the shot contest so the opponent makes fewer shots, with a small bump to steal chance. The cap on each end stays below the talent gap, so five seniors do not beat five more talented freshmen on chemistry alone. The selected rotation block shows that five's chemistry.
 
 ### Coach identity
 

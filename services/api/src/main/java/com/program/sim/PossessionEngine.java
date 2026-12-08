@@ -53,7 +53,7 @@ public final class PossessionEngine {
             throw new IllegalStateException("box score does not match the possession log");
         }
         List<String> highlights = HighlightPicker.choose(board.events, home.name(), away.name());
-        return new GameResult(homePoints, awayPoints, box, highlights, seed);
+        return new GameResult(homePoints, awayPoints, box, highlights, seed, homeSide.together(), awaySide.together());
     }
 
     private void playPossession(
@@ -67,7 +67,7 @@ public final class PossessionEngine {
         SimPlayer handler = random.weighted(offense.playing(), player -> usage(offense, player));
         if (random.chance(turnoverRate(offense, defense))) {
             offense.line(handler).turnovers++;
-            if (random.chance(Balance.STEAL_ON_TURNOVER)) {
+            if (random.chance(Balance.STEAL_ON_TURNOVER + defense.chemistry * Balance.CHEMISTRY_STEAL_PER_POINT)) {
                 SimPlayer stealer = random.weighted(defense.playing(), player -> weight(defense, player) * player.ratings().perimeterDefense());
                 defense.line(stealer).steals++;
             }
@@ -125,7 +125,7 @@ public final class PossessionEngine {
         if (zone == Zone.THREE) {
             line.threesAttempted++;
         }
-        double offenseRating = zoneOffense(shooter, zone);
+        double offenseRating = zoneOffense(shooter, zone) + offense.chemistry;
         double defenseRating = zoneDefense(defense, zone);
         double make = clamp(
                 zoneBase(zone) + (offenseRating - defenseRating) * Balance.MAKE_PER_POINT,
@@ -258,7 +258,8 @@ public final class PossessionEngine {
         double rate = Balance.TURNOVER_BASE
                 + (defense.perimeter - offense.handle) * Balance.TURNOVER_PER_POINT
                 + (pace - 1.0) * Balance.TURNOVER_PACE
-                + Balance.defenseTurnoverModifier(defense.team.plan().defense());
+                + Balance.defenseTurnoverModifier(defense.team.plan().defense())
+                - offense.chemistry * Balance.TURNOVER_PER_POINT;
         return clamp(rate, Balance.TURNOVER_MIN, Balance.TURNOVER_MAX);
     }
 
@@ -281,10 +282,12 @@ public final class PossessionEngine {
     }
 
     private static double zoneDefense(Side defense, Zone zone) {
+        double perimeter = defense.perimeter + defense.chemistry;
+        double interior = defense.interior + defense.chemistry;
         return switch (zone) {
-            case RIM -> defense.interior;
-            case MID -> (defense.interior + defense.perimeter) / 2.0;
-            case THREE -> defense.perimeter;
+            case RIM -> interior;
+            case MID -> (interior + perimeter) / 2.0;
+            case THREE -> perimeter;
         };
     }
 
@@ -368,6 +371,8 @@ public final class PossessionEngine {
         private double interior;
         private double rimWeight;
         private double midWeight;
+        private double chemistry;
+        private final Map<String, Integer> together = new LinkedHashMap<>();
 
         private Side(SimTeam team) {
             this.team = team;
@@ -402,7 +407,16 @@ public final class PossessionEngine {
             for (SimPlayer player : onFloor) {
                 playedSeconds.merge(player.id(), seconds, Integer::sum);
             }
+            for (int i = 0; i < onFloor.size(); i++) {
+                for (int j = i + 1; j < onFloor.size(); j++) {
+                    together.merge(SharedMinutes.key(onFloor.get(i).id(), onFloor.get(j).id()), seconds, Integer::sum);
+                }
+            }
             rate(this.playing);
+        }
+
+        private Map<String, Integer> together() {
+            return together;
         }
 
         private List<SimPlayer> resolve(List<String> ids) {
@@ -439,6 +453,9 @@ public final class PossessionEngine {
             this.rebound = skill(group, player -> player.ratings().rebound());
             this.perimeter = skill(group, player -> player.ratings().perimeterDefense());
             this.interior = skill(group, player -> player.ratings().interiorDefense());
+            this.chemistry = scripted()
+                    ? Chemistry.lineup(group, team.sharedMinutes())
+                    : Chemistry.rotation(team.players(), team.sharedMinutes());
             double[] weights = blendShotWeights();
             this.rimWeight = weights[0];
             this.midWeight = weights[1];
@@ -465,7 +482,7 @@ public final class PossessionEngine {
             double rosterRim = finishing / rosterTotal;
             double rosterMid = midrange / rosterTotal;
             double rosterThree = three / rosterTotal;
-            double[] plan = Balance.planWeights(team.plan().shotProfile());
+            double[] plan = Balance.planWeights(team.plan().shotDiet());
             double blend = team.tactician() ? Balance.TACTICIAN_PLAN_WEIGHT : Balance.PLAN_WEIGHT;
             double rim = blend * plan[0] + (1 - blend) * rosterRim;
             double mid = blend * plan[1] + (1 - blend) * rosterMid;
